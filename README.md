@@ -90,6 +90,13 @@ aws amplifygen3 deploy -e production   # producción, después de revisar previe
 Un cambio de esquema es **un archivo nuevo** en `migrations/` (`aws amplifygen3 local migration create
 --description "..."`). Nunca se edita uno aplicado.
 
+## Cuenta de demostración
+
+`scripts/sembrar-demo.mjs` crea una docente con el grupo «Demo · Programación I» y 8 estudiantes **ficticios** con
+intentos de muestra (no los generó Bedrock), más un estudiante sin grupo para probar el flujo de unirse. Los correos
+son de `demo.tutor-programacion.example`; la contraseña llega por `DEMO_PASSWORD` y no se guarda en el repo.
+`--borrar` elimina esos usuarios y, en cascada, todo lo suyo.
+
 ## Costos
 
 Ver [docs/COSTOS.md](docs/COSTOS.md). En resumen: la app cabe en el plan gratuito (Basic) de Amplify, y lo único que

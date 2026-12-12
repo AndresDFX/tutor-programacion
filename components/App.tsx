@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { backend } from "@/lib/backend";
-import { Acceso } from "./Acceso";
+import { Portada } from "./Portada";
 import { Bienvenida } from "./Bienvenida";
 import { Estudiante } from "./Estudiante";
 import { PanelDocente } from "./PanelDocente";
@@ -63,7 +63,7 @@ export default function App() {
       </header>
       <main>
         {estado === "cargando" && <p className="suave">Comprobando la sesión…</p>}
-        {estado === "fuera" && <Acceso alEntrar={cargar} />}
+        {estado === "fuera" && <Portada alEntrar={cargar} />}
         {estado === "dentro" && !perfil && <Bienvenida alGuardar={cargar} />}
         {estado === "dentro" && perfil?.rol === "docente" && vista === "panel" && <PanelDocente />}
         {estado === "dentro" && perfil && (perfil.rol === "estudiante" || vista === "practicar") && (

@@ -33,6 +33,8 @@ concurso exige construir con ella, y es un proyecto **Gen 3**: hay `amplify.json
 
 ## Reglas
 
+- Datos de demostración: solo con `scripts/sembrar-demo.mjs` (usuarios de `demo.tutor-programacion.example`); nunca mezclarlos con datos reales de estudiantes ni presentarlos como un piloto.
+
 - **Producción en línea hasta el 22-02-2027.** El requisito de app en línea del concurso no tiene excepciones. No borrar
   ni recrear la app, porque la URL cambiaría. No hacer cambios grandes entre el 16-01 y el 22-02, salvo en la semana de
   revisiones de finalistas.

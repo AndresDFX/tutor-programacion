@@ -95,7 +95,7 @@ def main() -> int:
             e.get_by_text("Te uniste a").wait_for(timeout=20000)
             e.screenshot(path=str(cap / "02-ejercicios.png"), full_page=True)
             e.get_by_text("Suma de 1 a n").click()
-            e.locator("textarea").fill(CODIGO)
+            e.locator(".cm-content").fill(CODIGO)
             e.get_by_role("button", name="Revisar mi código").click()
             e.locator(".retro, .error").first.wait_for(timeout=90000)
             e.screenshot(path=str(cap / "03-retroalimentacion.png"), full_page=True)

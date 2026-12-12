@@ -6,6 +6,7 @@ import { leerResultado, type Retro } from "@/lib/retro";
 import type { Perfil } from "./App";
 import { VistaRetro } from "./VistaRetro";
 import { uno } from "@/lib/uno";
+import { EditorCodigo } from "./EditorCodigo";
 
 type Intento = { ejercicio_id: string; puntaje: number; correcto: boolean };
 
@@ -138,22 +139,7 @@ function Editor({ ej, volver, guardado }: { ej: Ejercicio; volver: () => void; g
       </button>
       <h2>{ej.titulo}</h2>
       <p>{ej.enunciado}</p>
-      <textarea
-        value={codigo}
-        onChange={(e) => setCodigo(e.target.value)}
-        spellCheck={false}
-        rows={Math.max(10, codigo.split("\n").length + 2)}
-        onKeyDown={(e) => {
-          if (e.key === "Tab") {
-            e.preventDefault();
-            const t = e.currentTarget;
-            const i = t.selectionStart;
-            setCodigo(codigo.slice(0, i) + "    " + codigo.slice(t.selectionEnd));
-            requestAnimationFrame(() => (t.selectionStart = t.selectionEnd = i + 4));
-          }
-        }}
-        aria-label="Tu código en Python"
-      />
+      <EditorCodigo valor={codigo} alCambiar={setCodigo} />
       <div className="acciones">
         <button className="primario" onClick={revisar} disabled={cargando || !codigo.trim()}>
           {cargando ? "Revisando…" : "Revisar mi código"}
