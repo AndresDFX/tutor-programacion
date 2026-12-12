@@ -1,0 +1,35 @@
+:root {
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+  color: #1d2433;
+  background: #f6f7fb;
+}
+body { margin: 0; }
+.app { max-width: 920px; margin: 0 auto; padding: 16px; min-height: 100vh; display: flex; flex-direction: column; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+header h1 { font-size: 1.4rem; cursor: pointer; margin: 8px 0; }
+.usuario { font-size: .9rem; color: #555; }
+main { flex: 1; }
+h2 { font-size: 1.1rem; margin: 20px 0 8px; }
+.progreso { display: flex; gap: 10px; align-items: center; }
+.progreso progress { flex: 1; max-width: 260px; height: 10px; }
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.tarjeta { text-align: left; padding: 14px; min-height: 64px; border: 1px solid #dde1ea; border-radius: 10px;
+  background: #fff; cursor: pointer; display: flex; flex-direction: column; gap: 6px; font: inherit; }
+.tarjeta:hover { border-color: #ff9900; }
+.tarjeta .titulo { font-weight: 600; }
+.tarjeta .meta { font-size: .85rem; color: #6b7280; }
+textarea { width: 100%; box-sizing: border-box; font: 15px/1.5 Consolas, "Cascadia Code", monospace; padding: 12px;
+  border-radius: 8px; border: 1px solid #c9cfdb; background: #0f172a; color: #e2e8f0; tab-size: 4; }
+.acciones { display: flex; gap: 12px; align-items: center; margin: 10px 0; }
+button.primario { background: #ff9900; color: #111; border: 0; padding: 12px 18px; min-height: 44px; border-radius: 8px;
+  font-weight: 600; cursor: pointer; }
+button.primario:disabled { opacity: .6; cursor: default; }
+button.link { background: none; border: 0; color: #2563eb; cursor: pointer; padding: 8px 0; font: inherit; }
+.error { color: #b91c1c; background: #fee2e2; padding: 10px; border-radius: 8px; }
+.retro { background: #fff; border-radius: 10px; padding: 14px 18px; border-left: 6px solid #f59e0b; }
+.retro.bien { border-left-color: #16a34a; }
+.retro h3 { margin-top: 0; }
+.retro code { background: #eef2ff; padding: 1px 6px; border-radius: 4px; }
+.pista { background: #fffbeb; padding: 10px; border-radius: 8px; }
+footer { font-size: .8rem; color: #6b7280; text-align: center; padding: 24px 0 8px; }
+@media (max-width: 600px) { .tarjetas { grid-template-columns: 1fr; } }
