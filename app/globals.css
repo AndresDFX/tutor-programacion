@@ -77,3 +77,4 @@ footer { font-size: .8rem; color: #6b7280; text-align: center; padding: 24px 0 8
 .ventajas { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .ventajas li { background: #fff; border: 1px solid #dde1ea; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px; font-size: .88rem; }
 @media (max-width: 860px) { .portada, .ejemplo, .ventajas { grid-template-columns: 1fr; } }
+.matriz th.ej { white-space: normal; min-width: 78px; max-width: 96px; font-size: .78rem; line-height: 1.2; vertical-align: bottom; }

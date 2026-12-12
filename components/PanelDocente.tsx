@@ -174,8 +174,8 @@ function DetalleGrupo({ grupo }: { grupo: Grupo }) {
                   <th>Estudiante</th>
                   <th>Resueltos</th>
                   {EJERCICIOS.map((e) => (
-                    <th key={e.id} title={e.titulo}>
-                      {e.id}
+                    <th key={e.id} className="ej" title={e.enunciado}>
+                      {e.titulo}
                     </th>
                   ))}
                 </tr>
