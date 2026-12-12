@@ -8,18 +8,29 @@ la semana del 22-02. Colombia es elegible (verificado el 12-12-2026).
 
 | Requisito | Estado |
 |---|---|
-| Web en Amplify, en línea y con URL pública (ship gate) | ✅ https://main.dwsrpa9d8wnse.amplifyapp.com/ (12-12) |
-| Construida en la capa gratuita de Amplify | ✅ |
-| **Usar la skill de Amplify del AWS Agent Toolkit, con prueba** | ❌ **Pendiente. Lo construyó Claude Code sin esa skill.** Hay que instalarla, usarla en las siguientes mejoras y guardar la evidencia: capturas y log de la sesión |
-| Repo público con código y README | ⚠️ Repo creado **privado**; se hace público cuando Julián lo apruebe |
+| App web en el **nuevo Amplify (Gen 3)**, en línea y con URL pública (ship gate) | ✅ https://tutor-programacion.amplify.app (production, 12-12) |
+| Construida en el plan gratuito de Amplify (Basic) | ✅ |
+| **Usar la skill de Amplify del AWS Agent Toolkit, con prueba** | ✅ Instalada el 12-12 en `.claude/skills/aws-amplify` (commit propio en el repo). Con ella se migró a Gen 3 y se construyó el panel docente: `local init`, migraciones con RLS, integración Bedrock, `deploy`. Evidencia en el historial de git y en `docs/evidencia-skill.md` |
+| Repo público con código y README | ⚠️ Repo **privado**; se hace público cuando Julián lo apruebe |
 | Vídeo de menos de 3 min, con mención hablada del concurso y `#AWSAmplifyCompetition` al principio de la descripción (YouTube o Vimeo) | ❌ Lo graba Julián |
 | Artículo de 500 palabras o más en Builder Center: problema, momento «ajá», consejo, aprendizajes, costo, categoría y enlaces a la app, el repo y el vídeo | ❌ Lo escribe Julián. Hay datos en `docs/COSTOS.md` y capturas en `docs/capturas/` |
 | Etiqueta de categoría `#social-good` | pendiente, va en el artículo |
 | Aplicación original, no publicada antes | ✅ creada desde cero el 12-12-2026 |
 
+## Material para el artículo (datos reales, no texto final)
+
+- Primera versión en Amplify **Gen 2** (Cognito, AppSync y DynamoDB). Al instalar la skill vi que el concurso pide
+  **Gen 3** y la rehíce el mismo día, reutilizando el prompt, la validación y los ejercicios.
+- Momento «ajá» posible: las políticas cruzadas docente-estudiante daban recursión (grupos → membresías → grupos). Se
+  resolvió con funciones `SECURITY DEFINER` en un esquema privado.
+- Decisión: los intentos solo los escribe el servidor, para que nadie se ponga una nota a mano. La prueba
+  `check-rls.mjs` lo verifica.
+- Ajuste del prompt: la primera versión daba en la pista la corrección exacta («termine en n+1»). Ahora prohíbe
+  incluso una línea con la corrección.
+
 ## Ideas para mejorar la nota (criterios al 25 % cada uno)
 
-1. **Utilidad:** un panel para docentes (ver avance por estudiante o por grupo) y sus propios ejercicios por curso.
+1. **Utilidad:** ejercicios propios por grupo y exportar el avance a CSV.
 2. **Innovación:** ejecutar las pruebas en un sandbox (Lambda aislada sin red) y darle al modelo la salida real.
-3. **Ejecución:** un editor con resaltado (CodeMirror), modo oscuro y accesibilidad.
-4. **Narrativa:** contar el caso real del aula: cuántos estudiantes, qué errores repiten, qué cambió.
+3. **Ejecución:** un editor con resaltado (CodeMirror) y accesibilidad revisada.
+4. **Narrativa:** el caso real del aula: cuántos estudiantes, qué errores repiten, qué cambió.

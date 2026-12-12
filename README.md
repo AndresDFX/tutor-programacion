@@ -2,80 +2,98 @@
 
 Aplicación web donde estudiantes de primeros semestres practican Python con ejercicios cortos y reciben
 retroalimentación inmediata de un tutor con IA: qué está bien, qué línea revisar y una pista, **sin darles la
-solución**. Hecha con **AWS Amplify (Gen 2)** y **Amazon Bedrock** (Claude Haiku 4.5).
+solución**. El docente crea grupos, comparte un código y ve en un panel el avance de cada estudiante y los temas que
+más cuestan.
 
-- Demo: https://main.dwsrpa9d8wnse.amplifyapp.com/ (registro con correo)
-- Categoría del concurso: `#social-good` (educación)
+- Demo: https://tutor-programacion.amplify.app (registro con correo)
 
-![Retroalimentación](docs/capturas/03-retroalimentacion.png)
+Hecha con **AWS Amplify Gen 3** (Next.js, Postgres gestionado con seguridad por fila, inicio de sesión) y
+**Amazon Bedrock** (Claude Haiku 4.5). Categoría del concurso: `#social-good` (educación).
+
+![Panel del docente](docs/capturas/11-panel-docente.png)
 
 ## El problema
 
 En un curso de introducción a la programación con 30 o 40 estudiantes, cada uno escribe código distinto y el docente
-no alcanza a revisarlo todo a tiempo. El estudiante se queda con «no funciona» y sin saber por qué. Este tutor da una
-primera revisión al instante, en español, señalando la línea y con una pista que lo obliga a pensar el siguiente paso.
+no alcanza a revisarlo todo a tiempo. El estudiante se queda con «no funciona» y sin saber por qué. El docente, por su
+parte, no sabe qué tema reforzar hasta el examen. El tutor da una primera revisión al instante y le muestra al docente
+dónde se atasca su grupo.
 
 ## Arquitectura
 
 ```text
-Navegador (React + Vite)
-   │  Amplify UI Authenticator ─────────────► Amazon Cognito (correo)
-   │  generateClient<Schema>() ─────────────► AWS AppSync (GraphQL)
-   │                                             ├─ modelo Intento ─► DynamoDB (solo el dueño lo lee)
-   │                                             └─ query revisarCodigo ─► Lambda "revisar"
-   │                                                                          ├─ DynamoDB UsoDiario (cupo por usuario)
-   │                                                                          └─ Bedrock Converse (Claude Haiku 4.5, perfil us.)
-Amplify Hosting (CDN) sirve la web
+Navegador (Next.js, React)
+ ├─ @aws-amplifygen3/backend-client-js ──► Backend Amplify Gen 3 (un solo endpoint)
+ │     sign-up / sign-in (correo)            ├─ /auth  sesión en cookie del propio dominio
+ │     lecturas con RLS                       └─ /rest  Data API (PostgREST) sobre Postgres gestionado
+ └─ fetch /api/revisar, /api/unirse ──► Rutas de Next.js en Amplify (servidor)
+                                          ├─ createServerAuth: quién es el usuario (cookie)
+                                          ├─ Bedrock Converse (integración `tutor_ia`, Claude Haiku 4.5, perfil us.)
+                                          └─ cliente service_role (SigV4): escribe intentos y membresías
 ```
+
+Tablas (en `migrations/`): `perfiles` (nombre y rol), `grupos` (con código), `membresias` e `intentos`.
+
+| Quién | Ve | Escribe |
+|---|---|---|
+| Estudiante | su perfil, sus intentos, el nombre de sus grupos | su perfil; se une a grupos **solo por código** (servidor) |
+| Docente | sus grupos; perfiles e intentos de **sus** estudiantes | sus grupos |
+| Anónimo | nada | nada |
+| Servidor (`service_role`) | lo necesario | **intentos** (nadie se pone una nota a mano) y membresías |
 
 Decisiones:
 
-- **Salida estructurada con herramienta forzada** (`toolChoice`) en Converse: el modelo devuelve
-  `{correcto, puntaje, resumen, aciertos, problemas[{linea, explicacion}], pista}` y la web la valida
-  (`src/retro.ts`) antes de mostrarla o guardarla.
-- **El catálogo de ejercicios es código** (`src/ejercicios/catalogo.ts`), compartido por la web y la función. Añadir un
-  ejercicio es un PR, sin migraciones. Los `criterios` solo los ve el modelo.
-- **Cupo diario por usuario** (30 revisiones, configurable con `LIMITE_DIARIO`) con un contador atómico y TTL en
-  DynamoDB: la URL es pública y Bedrock se paga por uso.
-- **IAM mínimo:** la función solo puede invocar el perfil `us.` de Claude Haiku 4.5 y sus modelos base.
-- **Logs declarados** con 14 días de retención, para que borrar la pila no deje grupos huérfanos.
-- **El tutor no ejecuta código.** Razona sobre él (y lo dice). Ejecutar código de terceros exige un sandbox aislado;
+- **Salida estructurada con herramienta forzada** en Converse: el modelo devuelve
+  `{correcto, puntaje, resumen, aciertos, problemas[{linea, explicacion}], pista}` y `lib/retro.ts` la valida antes de
+  mostrarla o guardarla.
+- **Los intentos solo los escribe el servidor.** Las políticas dan a los usuarios solo lectura. Así el puntaje que ve el
+  docente es el que dio el tutor.
+- **Políticas cruzadas sin recursión:** el docente lee a sus estudiantes mediante funciones `SECURITY DEFINER` en el
+  esquema `private`, que el Data API no sirve (patrón de la skill de Amplify).
+- **Cupo diario por usuario** (30 revisiones, `LIMITE_DIARIO`), contando sus intentos del día: la URL es pública y
+  Bedrock se paga por uso.
+- **Bedrock acotado a un modelo:** la integración se creó con `--arn` del perfil de inferencia, así que el rol de la
+  app solo puede invocar ese perfil.
+- **El catálogo de ejercicios es código** (`lib/ejercicios.ts`): añadir uno es un PR, sin migraciones. Los
+  `criterios` solo los ve el modelo.
+- **El tutor no ejecuta código:** razona sobre él y lo dice. Ejecutar código de terceros exige un sandbox aislado;
   queda como siguiente paso.
 
 ## Ejecutar en local
 
-Requisitos: Node 20+, una cuenta de AWS con acceso a Claude Haiku 4.5 en Bedrock (us-east-1) y credenciales en el
-entorno.
+Requisitos: Node 22.12+, Docker, AWS CLI v2 reciente (`aws amplifygen3`) y credenciales con acceso a Claude Haiku 4.5
+en Bedrock (us-east-1) para la revisión.
 
 ```bash
 npm install
-npx ampx sandbox          # crea un backend personal y escribe amplify_outputs.json
-npm run dev               # http://localhost:5173
+aws amplifygen3 local run      # Postgres + auth + Data API en Docker, aplica migrations/ y abre Next.js
 ```
 
 ## Pruebas
 
 ```bash
-npm test                  # validador de la respuesta y catálogo
-npm run typecheck         # backend y frontend
-npm run e2e               # punta a punta contra la URL publicada (crea y borra un usuario temporal)
+npm test                       # validador de la respuesta y catálogo
+npm run typecheck
+npm run e2e:local              # punta a punta en navegador: docente + estudiante + panel (crea y borra usuarios)
+# Políticas RLS con usuarios reales (2 estudiantes y 2 docentes de prueba):
+AMPLIFY_BACKEND_URL=http://localhost:3001 AMPLIFY_BACKEND_PUBLISHABLE_KEY=hpk_v1.local \
+  CHECK_PASSWORD="$(openssl rand -base64 18)" node scripts/check-rls.mjs
 ```
 
 ## Desplegar
 
-Hoy el despliegue es manual (la app de Amplify no está conectada al repo):
-
 ```bash
-npm run deploy:backend    # ampx pipeline-deploy → Cognito, AppSync, DynamoDB, Lambda
-npm run deploy:web        # build + subida a Amplify Hosting (scripts/desplegar_web.py)
+aws amplifygen3 deploy                 # preview: aplica migrations/ y compila en Amplify
+aws amplifygen3 deploy -e production   # producción, después de revisar preview
 ```
 
-Con el repo conectado en la consola de Amplify, `amplify.yml` hace las dos cosas en cada push a `main`.
+Un cambio de esquema es **un archivo nuevo** en `migrations/` (`aws amplifygen3 local migration create
+--description "..."`). Nunca se edita uno aplicado.
 
 ## Costos
 
-Ver [docs/COSTOS.md](docs/COSTOS.md). Resumen: la web y el backend caben en la capa gratuita; lo único que se paga es
-Bedrock, del orden de 0,2 centavos de dólar por revisión.
+Ver [docs/COSTOS.md](docs/COSTOS.md). En resumen: la app cabe en el plan gratuito (Basic) de Amplify, y lo único que
+se paga es Bedrock, del orden de 0,3 centavos de dólar por revisión.
 
 ## Licencia
 

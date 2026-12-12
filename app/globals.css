@@ -1,0 +1,66 @@
+:root {
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+  color: #1d2433;
+  background: #f6f7fb;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.app { max-width: 1040px; margin: 0 auto; padding: 16px; min-height: 100vh; display: flex; flex-direction: column; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+header h1 { font-size: 1.4rem; margin: 8px 0; }
+.usuario { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: .9rem; color: #555; }
+main { flex: 1; }
+h2 { font-size: 1.1rem; margin: 20px 0 8px; }
+.suave { color: #6b7280; font-size: .9rem; }
+.barra { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 8px 0; }
+.progreso { display: flex; gap: 10px; align-items: center; margin: 0; }
+.progreso progress { width: 200px; height: 10px; }
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.tarjeta { text-align: left; padding: 14px; min-height: 64px; border: 1px solid #dde1ea; border-radius: 10px;
+  background: #fff; cursor: pointer; display: flex; flex-direction: column; gap: 6px; font: inherit; color: inherit; }
+.tarjeta:hover { border-color: #ff9900; }
+.tarjeta .titulo { font-weight: 600; }
+.tarjeta .meta { font-size: .85rem; color: #6b7280; }
+textarea, pre.codigo { width: 100%; font: 15px/1.5 Consolas, "Cascadia Code", monospace; padding: 12px;
+  border-radius: 8px; border: 1px solid #c9cfdb; background: #0f172a; color: #e2e8f0; tab-size: 4; }
+pre.codigo { white-space: pre-wrap; overflow-x: auto; }
+input { font: inherit; padding: 10px; border: 1px solid #c9cfdb; border-radius: 8px; min-height: 44px; }
+.acciones { display: flex; gap: 12px; align-items: center; margin: 10px 0; }
+button.primario { background: #ff9900; color: #111; border: 0; padding: 12px 18px; min-height: 44px; border-radius: 8px;
+  font-weight: 600; cursor: pointer; font: inherit; font-weight: 600; }
+button.secundario { background: #fff; border: 1px solid #c9cfdb; padding: 10px 14px; min-height: 44px; border-radius: 8px;
+  cursor: pointer; font: inherit; }
+button:disabled { opacity: .55; cursor: default; }
+button.link { background: none; border: 0; color: #2563eb; cursor: pointer; padding: 8px 0; font: inherit; }
+button.pestana { background: none; border: 0; border-bottom: 3px solid transparent; padding: 8px 10px; cursor: pointer;
+  font: inherit; color: inherit; min-height: 40px; }
+button.pestana.activa { border-bottom-color: #ff9900; font-weight: 600; }
+.error { color: #b91c1c; background: #fee2e2; padding: 10px; border-radius: 8px; }
+.acceso { max-width: 440px; margin: 32px auto; background: #fff; padding: 24px; border-radius: 12px;
+  border: 1px solid #dde1ea; }
+.acceso form { display: flex; flex-direction: column; gap: 12px; margin: 16px 0 8px; }
+.acceso label { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; }
+.acceso label.opcion { flex-direction: row; gap: 8px; align-items: flex-start; padding: 6px 0; }
+fieldset { border: 1px solid #dde1ea; border-radius: 8px; }
+.unirse { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.unirse input { width: 190px; }
+.retro { background: #fff; border-radius: 10px; padding: 14px 18px; border-left: 6px solid #f59e0b; margin: 8px 0; }
+.retro.bien { border-left-color: #16a34a; }
+.retro h3 { margin-top: 0; }
+.retro code { background: #eef2ff; padding: 1px 6px; border-radius: 4px; }
+.pista { background: #fffbeb; padding: 10px; border-radius: 8px; }
+.grupos { display: flex; gap: 4px; flex-wrap: wrap; }
+.codigo-grupo { background: #fff; padding: 10px 14px; border-radius: 8px; border: 1px dashed #ff9900; display: inline-block; }
+.codigo-grupo b { font-family: Consolas, monospace; font-size: 1.2rem; letter-spacing: 2px; }
+.resumen { display: flex; gap: 18px; flex-wrap: wrap; margin: 10px 0; font-size: .95rem; }
+.matriz-scroll { overflow-x: auto; background: #fff; border-radius: 10px; border: 1px solid #dde1ea; }
+table.matriz { border-collapse: collapse; width: 100%; font-size: .85rem; }
+.matriz th, .matriz td { padding: 6px 8px; border-bottom: 1px solid #eef0f4; text-align: center; white-space: nowrap; }
+.matriz th:first-child, .matriz td:first-child { text-align: left; position: sticky; left: 0; background: #fff; }
+.celda { border: 0; border-radius: 6px; min-width: 40px; min-height: 32px; cursor: pointer; font: inherit; font-weight: 600; }
+.celda.bien { background: #dcfce7; color: #166534; }
+.celda.medio { background: #fef3c7; color: #92400e; }
+.celda.mal { background: #fee2e2; color: #991b1b; }
+.detalle { margin-top: 16px; }
+footer { font-size: .8rem; color: #6b7280; text-align: center; padding: 24px 0 8px; }
+@media (max-width: 600px) { .tarjetas { grid-template-columns: 1fr; } .unirse input { width: 100%; } }

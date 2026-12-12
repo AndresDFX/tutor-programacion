@@ -1,41 +1,39 @@
 {
   "name": "tutor-programacion",
-  "private": true,
   "version": "0.1.0",
-  "type": "module",
+  "private": true,
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "lint": "oxlint",
-    "preview": "vite preview",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
     "test": "tsx --test tests/*.test.ts",
-    "typecheck": "tsc --noEmit -p amplify && tsc -b",
-    "deploy:backend": "ampx pipeline-deploy --branch main --app-id dwsrpa9d8wnse",
-    "deploy:web": "npm run build && python scripts/desplegar_web.py --app-id dwsrpa9d8wnse",
-    "e2e": "python scripts/prueba_e2e.py",
-    "sandbox": "ampx sandbox"
+    "typecheck": "tsc --noEmit",
+    "local": "aws amplifygen3 local run",
+    "deploy:preview": "aws amplifygen3 deploy",
+    "deploy:production": "aws amplifygen3 deploy -e production",
+    "e2e:local": "python scripts/prueba_e2e.py --url http://localhost:3002 --local"
   },
   "dependencies": {
-    "@aws-amplify/ui-react": "^6.15.8",
-    "aws-amplify": "^6.22.2",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "@aws-amplifygen3/auth-js": "^1.0.0",
+    "@aws-amplifygen3/backend-client-js": "^1.0.0",
+    "@aws-amplifygen3/db-js": "^1.0.0",
+    "@aws-amplifygen3/postgrest-js": "^1.0.0",
+    "@aws-sdk/client-bedrock-runtime": "^3.1189.0",
+    "@aws-sdk/credential-providers": "^3.1189.0",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
-    "@aws-amplify/backend": "^1.25.1",
-    "@aws-amplify/backend-cli": "^1.10.1",
-    "@aws-sdk/client-bedrock-runtime": "^3.1189.0",
-    "@aws-sdk/client-dynamodb": "^3.1189.0",
-    "@types/aws-lambda": "^8.10.165",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
-    "aws-cdk-lib": "^2.279.0",
-    "constructs": "^10.8.1",
-    "oxlint": "^1.94.0",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.1",
     "tsx": "^4.23.15",
-    "typescript": "~5.9",
-    "vite": "^8.4.0"
+    "typescript": "^5"
   }
 }

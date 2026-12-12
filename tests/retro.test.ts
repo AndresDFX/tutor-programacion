@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { leerResultado } from "../src/retro";
-import { EJERCICIOS, TEMAS, porId } from "../src/ejercicios/catalogo";
+import { leerResultado } from "../lib/retro";
+import { EJERCICIOS, TEMAS, porId } from "../lib/ejercicios";
 
 const valida = {
   retro: {
