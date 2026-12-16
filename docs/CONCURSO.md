@@ -11,7 +11,7 @@ la semana del 22-02. Colombia es elegible (verificado el 12-12-2026).
 | App web en el **nuevo Amplify (Gen 3)**, en línea y con URL pública (ship gate) | ✅ https://tutor-programacion.amplify.app (production, 12-12) |
 | Construida en el plan gratuito de Amplify (Basic) | ✅ |
 | **Usar la skill de Amplify del AWS Agent Toolkit, con prueba** | ✅ Instalada el 12-12 en `.claude/skills/aws-amplify` (commit propio en el repo). Con ella se migró a Gen 3 y se construyó el panel docente: `local init`, migraciones con RLS, integración Bedrock, `deploy`. Evidencia en el historial de git y en `docs/evidencia-skill.md` |
-| Repo público con código y README | ⚠️ Repo **privado**; se hace público cuando Julián lo apruebe |
+| Repo público con código y README | ✅ Público desde el 13-12-2026: github.com/AndresDFX/tutor-programacion |
 | Vídeo de menos de 3 min, con mención hablada del concurso y `#AWSAmplifyCompetition` al principio de la descripción (YouTube o Vimeo) | ❌ Lo graba Julián |
 | Artículo de 500 palabras o más en Builder Center: problema, momento «ajá», consejo, aprendizajes, costo, categoría y enlaces a la app, el repo y el vídeo | ❌ Lo escribe Julián. Hay datos en `docs/COSTOS.md` y capturas en `docs/capturas/` |
 | Etiqueta de categoría `#social-good` | pendiente, va en el artículo |

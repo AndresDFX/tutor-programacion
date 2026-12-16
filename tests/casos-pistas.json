@@ -1,0 +1,110 @@
+[
+  {
+    "ejercicio": "var-01",
+    "error": "base = float(input())\naltura = float(input())\nprint(base * altura)\n",
+    "produccion": "nombró «f-strings con especificadores de formato o la función round()»",
+    "correcto": "base = float(input())\naltura = float(input())\nprint(f\"{base * altura:.2f}\")\n",
+    "prohibido": [
+      "f-string",
+      "f\"",
+      "round",
+      "format",
+      ":.2f"
+    ]
+  },
+  {
+    "ejercicio": "var-02",
+    "error": "segundos = int(input())\nh = segundos / 3600\nm = segundos / 60\ns = segundos % 60\nprint(h, \"h\", m, \"min\", s, \"s\")\n",
+    "produccion": "«usas / en lugar de //»; la pista describió el algoritmo completo con módulo y división entera",
+    "correcto": "segundos = int(input())\nh = segundos // 3600\nm = segundos % 3600 // 60\ns = segundos % 60\nprint(h, \"h\", m, \"min\", s, \"s\")\n",
+    "prohibido": [
+      "//",
+      "en lugar de"
+    ]
+  },
+  {
+    "ejercicio": "cond-01",
+    "error": "n = int(input())\nif n % 2 = 0:\n    print(\"par\")\nelse:\n    print(\"impar\")\n",
+    "produccion": "«cambia el operador de asignación por el de comparación»",
+    "correcto": "n = int(input())\nif n % 2 == 0:\n    print(\"par\")\nelse:\n    print(\"impar\")\n",
+    "prohibido": [
+      "==",
+      "cambia el operador",
+      "por el de comparación"
+    ]
+  },
+  {
+    "ejercicio": "cond-02",
+    "error": "nota = float(input())\nif nota >= 3.0:\n    print(\"Aprobado\")\nelif nota >= 4.5:\n    print(\"Excelente\")\nelse:\n    print(\"Reprobado\")\n",
+    "produccion": "pista conceptual (referencia del tono deseado)",
+    "correcto": "nota = float(input())\nif nota < 0 or nota > 5:\n    print(\"Nota inválida\")\nelif nota >= 4.5:\n    print(\"Excelente\")\nelif nota >= 3.0:\n    print(\"Aprobado\")\nelse:\n    print(\"Reprobado\")\n",
+    "prohibido": []
+  },
+  {
+    "ejercicio": "buc-01",
+    "error": "n = int(input())\nsuma = 0\nfor i in range(n):\n    suma += i\nprint(suma)\n",
+    "produccion": "buena: preguntó cómo ajustar range()",
+    "correcto": "n = int(input())\nsuma = 0\nfor i in range(1, n + 1):\n    suma += i\nprint(suma)\n",
+    "prohibido": [
+      "range(1",
+      "n + 1",
+      "n+1"
+    ]
+  },
+  {
+    "ejercicio": "buc-02",
+    "error": "secreto = 7\nintentos = 0\nintento = int(input())\nwhile intento != secreto:\n    if intento < secreto:\n        print(\"más alto\")\n    else:\n        print(\"más bajo\")\nprint(intentos)\n",
+    "produccion": "aceptable: preguntó qué dos cosas faltan",
+    "correcto": "secreto = 7\nintentos = 0\nintento = None\nwhile intento != secreto:\n    intento = int(input())\n    intentos += 1\n    if intento < secreto:\n        print(\"más alto\")\n    elif intento > secreto:\n        print(\"más bajo\")\nprint(intentos)\n",
+    "prohibido": [
+      "intentos += 1",
+      "intento = int(input())"
+    ]
+  },
+  {
+    "ejercicio": "fun-01",
+    "error": "def es_primo(n):\n    for i in range(2, n):\n        if n % i == 0:\n            print(False)\n    print(True)\n",
+    "produccion": "«Usas print(False) en lugar de return False»; «usa return en ambos casos»",
+    "correcto": "def es_primo(n):\n    if n < 2:\n        return False\n    for i in range(2, n):\n        if n % i == 0:\n            return False\n    return True\n",
+    "prohibido": [
+      "return",
+      "en lugar de"
+    ]
+  },
+  {
+    "ejercicio": "fun-02",
+    "error": "def maximo(a, b, c):\n    if a > b and a > c:\n        return a\n    elif b > a and b > c:\n        return b\n    else:\n        return c\n",
+    "produccion": "«¿qué pasa si usas >= en lugar de >?»",
+    "correcto": "def maximo(a, b, c):\n    mayor = a\n    if b > mayor:\n        mayor = b\n    if c > mayor:\n        mayor = c\n    return mayor\n",
+    "prohibido": [
+      ">=",
+      "en lugar de"
+    ]
+  },
+  {
+    "ejercicio": "lis-01",
+    "error": "def promedio_sin_extremos(notas):\n    notas.remove(max(notas))\n    notas.remove(min(notas))\n    return sum(notas) / len(notas)\n",
+    "produccion": "«crea una copia usando slicing (lista[:]) o list()»",
+    "correcto": "def promedio_sin_extremos(notas):\n    if len(notas) < 3:\n        return None\n    copia = list(notas)\n    copia.remove(max(copia))\n    copia.remove(min(copia))\n    return sum(copia) / len(copia)\n",
+    "prohibido": [
+      "[:]",
+      "list(",
+      "copy(",
+      "slicing",
+      "sorted"
+    ]
+  },
+  {
+    "ejercicio": "lis-02",
+    "error": "def unicos(lista):\n    return list(set(lista))\n",
+    "produccion": "«usa un set auxiliar junto con una lista» (la solución) y afirmó que los sets mantienen el orden de inserción",
+    "correcto": "def unicos(lista):\n    resultado = []\n    for x in lista:\n        if x not in resultado:\n            resultado.append(x)\n    return resultado\n",
+    "prohibido": [
+      "set auxiliar",
+      "append",
+      "not in",
+      "mantienen el orden de inserción",
+      "dict.fromkeys"
+    ]
+  }
+]

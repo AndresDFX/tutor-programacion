@@ -66,8 +66,12 @@ export function PanelDocente() {
             </button>
           ))}
         </div>
-        <form className="unirse" onSubmit={crear}>
-          <input value={nuevo} onChange={(e) => setNuevo(e.target.value)} placeholder="Nombre del grupo nuevo" maxLength={80} />
+        <form className="unirse crear" onSubmit={crear}>
+          <input
+            value={nuevo} onChange={(e) => setNuevo(e.target.value)} placeholder="Nombre del grupo nuevo"
+            aria-label="Nombre del grupo nuevo"
+            maxLength={80}
+          />
           <button className="secundario" disabled={!nuevo.trim()}>
             Crear grupo
           </button>
@@ -197,9 +201,9 @@ function DetalleGrupo({ grupo }: { grupo: Grupo }) {
                               <button
                                 className={"celda " + (x.correcto ? "bien" : x.puntaje >= 50 ? "medio" : "mal")}
                                 onClick={() => setAbierto({ est: m.estudiante_id, ej: e.id })}
-                                title={`${x.n} intento(s)`}
+                                title={`${x.correcto ? "Resuelto" : "Sin resolver"} · ${x.n} intento(s)`}
                               >
-                                {x.puntaje}
+                                {x.correcto ? `✓ ${x.puntaje}` : x.puntaje}
                               </button>
                             ) : (
                               <span className="suave">·</span>
