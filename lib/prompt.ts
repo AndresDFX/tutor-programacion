@@ -35,10 +35,14 @@ export const ESQUEMA = {
         type: "object",
         properties: {
           entrada: { type: "string" },
+          traza: {
+            type: "string",
+            description: "el recorrido con los valores concretos, condición por condición, p. ej. «x = 5, y = 5: x > y → 5 > 5 → False; …» (solo para el servidor; breve)",
+          },
           obtenida: { type: "string", description: "lo que saldría con el código del estudiante; «error» si se detiene, «no termina» si no acaba" },
           coincide: { type: "boolean", description: "true solo si lo obtenido es exactamente la salida esperada" },
         },
-        required: ["entrada", "obtenida", "coincide"],
+        required: ["entrada", "traza", "obtenida", "coincide"],
       },
     },
     resumen: { type: "string", description: "1-2 frases, en segunda persona, tono de profesor amable" },
@@ -104,12 +108,15 @@ Evaluación (no pones nota: das un veredicto y el servidor calcula el puntaje):
 - ejecucion: decide primero si Python llegaría a ejecutar el programa: «sintaxis» (SyntaxError, IndentationError),
   «excepcion» (se detendría con TypeError, NameError, ZeroDivisionError…) u «ok» (se ejecuta, aunque dé un resultado
   equivocado o el bucle no termine).
-- casos: recorre el código PASO A PASO con cada caso de prueba, uno por uno y en orden, como si fueras el intérprete:
-  anota el valor de cada variable en cada vuelta y escribe en «obtenida» lo que saldría exactamente. «coincide» es
+- casos: recorre el código PASO A PASO con cada caso de prueba, uno por uno y en orden, como si fueras el intérprete.
+  En «traza» sustituye los valores en CADA condición y escribe su resultado (5 > 5 es False: un mayor estricto entre
+  dos valores iguales es falso) antes de decidir qué rama se ejecuta; después escribe en «obtenida» lo que saldría. «coincide» es
   true solo si es idéntico a la salida esperada. No supongas que funciona porque «la idea está bien»: en los empates,
   los límites y las listas cortas es donde falla. Si el programa no se ejecuta, coincide = false en todos.
-- criterios: uno por criterio, en el mismo orden. cumple = true solo si el código lo cumple de verdad; si hay un error
-  de sintaxis o una excepción, juzga cada criterio sobre la lógica, como si ese error puntual no estuviera. Cuando un
+- criterios: uno por criterio, en el mismo orden. cumple = true solo si el código lo cumple de verdad. Si ejecucion es
+  «sintaxis» o «excepcion», IMAGINA ese error puntual ya corregido y juzga cada criterio sobre el resto del código: si
+  con ese símbolo arreglado imprimiría lo pedido y manejaría los casos del criterio, cumple = true. El error ya se
+  refleja en ejecucion; no lo cuentes otra vez en cada criterio. Cuando un
   criterio da alternativas («hasta la raíz o n-1», «f-string o round»), cualquiera lo cumple. Cada criterio se juzga
   por lo que dice, no por los casos: si el código tiene lo que pide el criterio, cumple = true aunque un caso falle
   por otra razón. La eficiencia y el estilo no cuentan: un criterio no se incumple por ser «lento» o «mejorable».
