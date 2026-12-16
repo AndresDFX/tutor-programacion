@@ -52,7 +52,7 @@ Decisiones:
   esquema `private`, que el Data API no sirve (patrón de la skill de Amplify).
 - **Cupo diario** (`lib/cupo.ts`), contado en intentos guardados desde las 00:00 de Colombia: la URL es pública y
   Bedrock se paga por uso. `LIMITE_DIARIO` (30) por usuario; `LIMITE_DIARIO_DEMO` (50) por usuario para las cuentas
-  `@demo.tutor-programacion.example`, que pueden compartir varios evaluadores; y `LIMITE_GLOBAL_DIARIO` (50), el total
+  `@demo.tutor-programacion.example`, que pueden compartir varios evaluadores; y `LIMITE_GLOBAL_DIARIO` (10), el total
   de toda la app en el día: al llegar, nadie gasta Bedrock hasta medianoche. Se cambian como variables de entorno del
   servidor. Ver [docs/COSTOS.md](docs/COSTOS.md).
 - **Puntaje calculado en el servidor:** el modelo devuelve si el programa se ejecutaría, un veredicto por criterio y lo

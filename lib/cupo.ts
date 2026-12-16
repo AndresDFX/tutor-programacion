@@ -18,7 +18,7 @@ export interface Limites {
   usuario: number;
   /** Por usuario y día para las cuentas demo (LIMITE_DIARIO_DEMO, 50). */
   demo: number;
-  /** Total de la app por día (LIMITE_GLOBAL_DIARIO, 50): el presupuesto es de toda la cuenta de AWS. */
+  /** Total de la app por día (LIMITE_GLOBAL_DIARIO, 10): el presupuesto es de toda la cuenta de AWS. */
   global: number;
 }
 
@@ -26,7 +26,7 @@ const num = (v: string | undefined, d: number) => (v && Number.isFinite(Number(v
 export const limitesDelEntorno = (env: Record<string, string | undefined> = process.env): Limites => ({
   usuario: num(env.LIMITE_DIARIO, 30),
   demo: num(env.LIMITE_DIARIO_DEMO, 50),
-  global: num(env.LIMITE_GLOBAL_DIARIO, 50),
+  global: num(env.LIMITE_GLOBAL_DIARIO, 10),
 });
 
 /**

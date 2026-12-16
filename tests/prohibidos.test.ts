@@ -191,7 +191,7 @@ test("lis-02: si hay que sanear, la pista es la fija que apunta a observar el fa
 test("cupo: tope global primero, 50 para las cuentas demo, 30 para el resto", async () => {
   const { decidirCupo, esCuentaDemo, limitesDelEntorno } = await import("../lib/cupo");
   const limites = limitesDelEntorno({});
-  assert.deepEqual(limites, { usuario: 30, demo: 50, global: 50 });
+  assert.deepEqual(limites, { usuario: 30, demo: 50, global: 10 });
   assert.deepEqual(limitesDelEntorno({ LIMITE_DIARIO: "10", LIMITE_DIARIO_DEMO: "x", LIMITE_GLOBAL_DIARIO: "200" }),
     { usuario: 10, demo: 50, global: 200 });
   const d = (email: string, usadosUsuario: number, usadosGlobal: number) => decidirCupo({ email, usadosUsuario, usadosGlobal, limites });
