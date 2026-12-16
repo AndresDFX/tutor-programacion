@@ -117,10 +117,12 @@ test("puntuar: determinista, correcto solo con todo bien, tope 89 y 69", async (
   const { puntuar } = await import("../lib/retro");
   const t = (n: number, k: number, of = 0) => Array.from({ length: n }, (_, i) => i >= of && i < of + k);
   assert.deepEqual(puntuar({ ejecucion: "ok", criterios: [true, true, true], casos: [true, true, true] }), { correcto: true, puntaje: 100 });
-  // fun-02 con > estricto: 2 de 3 criterios y 1 de 3 casos → 45, no resuelto
-  assert.deepEqual(puntuar({ ejecucion: "ok", criterios: [true, true, false], casos: [false, false, true] }), { correcto: false, puntaje: 45 });
+  // fun-02 con > estricto: 2 de 3 criterios y 1 de 3 casos → 52, no resuelto
+  assert.deepEqual(puntuar({ ejecucion: "ok", criterios: [true, true, false], casos: [false, false, true] }), { correcto: false, puntaje: 52 });
   // un solo caso falla: nunca 90+
-  assert.deepEqual(puntuar({ ejecucion: "ok", criterios: [true, true, true], casos: [true, true, false] }), { correcto: false, puntaje: 74 });
+  assert.deepEqual(puntuar({ ejecucion: "ok", criterios: [true, true, true], casos: [true, true, false] }), { correcto: false, puntaje: 82 });
+  // var-01 sin dos decimales: 2/3 criterios, 0/3 casos
+  assert.equal(puntuar({ ejecucion: "ok", criterios: [true, true, false], casos: [false, false, false] }).puntaje, 45);
   assert.ok(puntuar({ ejecucion: "ok", criterios: t(20, 20), casos: [...t(20, 20), false] }).puntaje <= 89);
   // error de sintaxis aislado con la lógica bien: 50-69
   const s = puntuar({ ejecucion: "sintaxis", criterios: [true, true, true], casos: [false, false, false] });
@@ -141,7 +143,7 @@ test("calificar: el servidor decide correcto y puntaje; ignora los del modelo", 
   assert.ok(r.ok);
   if (!r.ok) return;
   assert.equal(r.retro.correcto, false);
-  assert.equal(r.retro.puntaje, 45);
+  assert.equal(r.retro.puntaje, 52);
   // el modelo escribió como si estuviera resuelto: el servidor pone el fallo del caso
   assert.match(r.retro.problemas[0].explicacion, /maximo\(5, 5, 1\).*5.*1/);
   assert.match(r.retro.pista, /maximo\(5, 5, 1\)/);

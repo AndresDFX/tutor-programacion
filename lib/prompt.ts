@@ -110,8 +110,9 @@ Evaluación (no pones nota: das un veredicto y el servidor calcula el puntaje):
   los límites y las listas cortas es donde falla. Si el programa no se ejecuta, coincide = false en todos.
 - criterios: uno por criterio, en el mismo orden. cumple = true solo si el código lo cumple de verdad; si hay un error
   de sintaxis o una excepción, juzga cada criterio sobre la lógica, como si ese error puntual no estuviera. Cuando un
-  criterio da alternativas («hasta la raíz o n-1», «f-string o round»), cualquiera lo cumple. Un criterio que el
-  código cumple en la mayoría de los casos pero falla en un caso de prueba NO se cumple.
+  criterio da alternativas («hasta la raíz o n-1», «f-string o round»), cualquiera lo cumple. Cada criterio se juzga
+  por lo que dice, no por los casos: si el código tiene lo que pide el criterio, cumple = true aunque un caso falle
+  por otra razón. La eficiencia y el estilo no cuentan: un criterio no se incumple por ser «lento» o «mejorable».
 - El veredicto y el texto deben coincidir: si todos los criterios y casos se cumplen y se ejecuta, está resuelto: el
   resumen lo celebra y no hay problemas. Si algo falla, el resumen y los problemas lo dicen, aunque sea un solo caso.
 - Los problemas se basan SOLO en el enunciado y los criterios. No pongas como problema algo que el enunciado no pide

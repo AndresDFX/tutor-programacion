@@ -126,15 +126,16 @@ function veredictoGuardado(r: Record<string, unknown>): Pick<Retro, "ejecucion" 
  * Desde el 17-12 el modelo ya no decide `correcto` ni `puntaje`: devuelve un veredicto (si el programa se ejecutaría,
  * cada criterio cumplido o no y lo que saldría en cada caso de prueba) y el servidor calcula con `puntuar()`:
  *  - correcto = se ejecuta («ok») y TODOS los criterios y TODOS los casos se cumplen → 100.
- *  - Se ejecuta pero algo falla: puntaje = redondeo(89 × f), con f = (criterios cumplidos + casos que coinciden) /
- *    (criterios + casos). Nunca pasa de 89.
+ *  - Se ejecuta pero algo falla: puntaje = redondeo(89 × (0,75 × c + 0,25 × k)), con c = criterios cumplidos /
+ *    criterios y k = casos que coinciden / casos. Los criterios pesan más porque un fallo de formato hace fallar TODOS
+ *    los casos a la vez (var-01 sin dos decimales: 2/3 criterios y 0/3 casos → 45). Nunca pasa de 89.
  *  - SyntaxError o excepción: los casos no se pueden ejecutar, así que cuentan solo los criterios (juzgados sobre la
  *    lógica): puntaje = redondeo(69 × criterios cumplidos / criterios). Un error aislado con la lógica bien da 69, y
  *    con una cuarta parte de los criterios fallando, 52: cae en 50-69. Nunca pasa de 69.
  * Mismo veredicto → mismo puntaje. Los cortes de abajo traducen el número a un título.
  */
 export const RUBRICA: { desde: number; titulo: string; criterio: string }[] = [
-  { desde: 70, titulo: "🔧 Casi", criterio: "funciona en lo principal y falla un caso límite, un criterio menor o el formato de la salida" },
+  { desde: 70, titulo: "🔧 Casi", criterio: "cumple casi todos los criterios y falla algún caso límite" },
   { desde: 50, titulo: "🔧 Casi", criterio: "la lógica está bien pero un solo error impide que funcione (un error de sintaxis aislado, una excepción en una línea) o falta un criterio entero" },
   { desde: 25, titulo: "Vas avanzando", criterio: "tiene parte del enfoque, pero la lógica central falla con entradas normales o faltan varios criterios" },
   { desde: 0, titulo: "Por empezar", criterio: "no aborda el problema todavía o el enfoque no lleva a la solución" },
@@ -150,8 +151,9 @@ export function puntuar(v: { ejecucion: Ejecucion; criterios: boolean[]; casos: 
   const correcto = v.ejecucion === "ok" && v.criterios.length > 0 && c === v.criterios.length && k === v.casos.length;
   if (correcto) return { correcto, puntaje: 100 };
   if (v.ejecucion !== "ok") return { correcto, puntaje: v.criterios.length ? Math.round((69 * c) / v.criterios.length) : 0 };
-  const total = v.criterios.length + v.casos.length;
-  return { correcto, puntaje: total ? Math.min(89, Math.round((89 * (c + k)) / total)) : 0 };
+  const fc = v.criterios.length ? c / v.criterios.length : 0;
+  const fk = v.casos.length ? k / v.casos.length : fc;
+  return { correcto, puntaje: Math.min(89, Math.round(89 * (0.75 * fc + 0.25 * fk))) };
 }
 
 /** Lo que devuelve el modelo con el esquema nuevo (lib/prompt.ts), ya validado. */

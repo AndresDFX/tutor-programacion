@@ -96,7 +96,7 @@ export const EJERCICIOS: Ejercicio[] = [
     tema: "funciones",
     titulo: "Función es_primo",
     enunciado: "Escribe es_primo(n) que devuelva True si n es primo y False si no. Debe funcionar para n < 2.",
-    criterios: ["define la función con return (no print)", "n < 2 devuelve False", "recorre divisores hasta la raíz o hasta n-1 (cualquiera de los dos vale)", "devuelve bool"],
+    criterios: ["define la función con return (no print)", "n < 2 devuelve False", "busca divisores (hasta n-1 o hasta la raíz: los dos cumplen; la eficiencia no cuenta)", "devuelve bool"],
     plantilla: "def es_primo(n):\n    pass\n",
     casos: [{ entrada: "es_primo(1)", salida: "False" }, { entrada: "es_primo(4)", salida: "False" }, { entrada: "es_primo(7)", salida: "True" }],
     nivel: 2,

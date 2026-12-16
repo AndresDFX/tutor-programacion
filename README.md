@@ -50,8 +50,14 @@ Decisiones:
   docente es el que dio el tutor.
 - **Políticas cruzadas sin recursión:** el docente lee a sus estudiantes mediante funciones `SECURITY DEFINER` en el
   esquema `private`, que el Data API no sirve (patrón de la skill de Amplify).
-- **Cupo diario por usuario** (30 revisiones, `LIMITE_DIARIO`), contando sus intentos del día: la URL es pública y
-  Bedrock se paga por uso.
+- **Cupo diario** (`lib/cupo.ts`), contado en intentos guardados desde las 00:00 de Colombia: la URL es pública y
+  Bedrock se paga por uso. `LIMITE_DIARIO` (30) por usuario; `LIMITE_DIARIO_DEMO` (50) por usuario para las cuentas
+  `@demo.tutor-programacion.example`, que pueden compartir varios evaluadores; y `LIMITE_GLOBAL_DIARIO` (50), el total
+  de toda la app en el día: al llegar, nadie gasta Bedrock hasta medianoche. Se cambian como variables de entorno del
+  servidor. Ver [docs/COSTOS.md](docs/COSTOS.md).
+- **Puntaje calculado en el servidor:** el modelo devuelve si el programa se ejecutaría, un veredicto por criterio y lo
+  que saldría en cada caso de prueba del ejercicio (`casos` en `lib/ejercicios.ts`); `correcto` y `puntaje` salen de
+  `puntuar()` en `lib/retro.ts`, junto a la rúbrica.
 - **Bedrock acotado a un modelo:** la integración se creó con `--arn` del perfil de inferencia, así que el rol de la
   app solo puede invocar ese perfil.
 - **El catálogo de ejercicios es código** (`lib/ejercicios.ts`): añadir uno es un PR, sin migraciones. Los
@@ -100,7 +106,8 @@ son de `demo.tutor-programacion.example`; la contraseña llega por `DEMO_PASSWOR
 **Las pruebas automatizadas nunca usan las cuentas demo.** `prueba_e2e.py`, `check-rls.mjs` y cualquier verificación
 en navegador crean sus propios usuarios (`e2e-*@example.com`, `rls-*@example.com`) en local o preview y los borran al
 terminar; `probar-pistas.ts` llama a Bedrock directamente y no gasta cupo de nadie. `estudiante@demo…` es la cuenta que
-usaría quien evalúe: cada revisión de prueba con ella le quita una de las 30 del día. El cupo diario cuenta desde las
+usaría quien evalúe: cada revisión de prueba con ella le quita una de las 50 del día, y todas cuentan para el tope
+global. El cupo diario cuenta desde las
 00:00 de Colombia (`lib/cupo.ts`).
 
 ## Costos
