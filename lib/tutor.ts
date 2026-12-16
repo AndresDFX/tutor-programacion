@@ -22,7 +22,7 @@ export async function revisarConTutor(ej: Ejercicio, codigo: string, evitar: str
       modelId: modelo(),
       system: [{ text: SISTEMA }],
       messages: [{ role: "user", content: [{ text: prompt }] }],
-      inferenceConfig: { maxTokens: 900, temperature: 0.2 },
+      inferenceConfig: { maxTokens: 1500, temperature: 0 },
       toolConfig: {
         tools: [
           {

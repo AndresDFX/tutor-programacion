@@ -75,6 +75,15 @@ export function hallados(r: Retro, vetados: string[]): string[] {
   return vetados.filter((t) => patron(t).test(todo));
 }
 
+/**
+ * Pista fija por ejercicio cuando hay que sanear (17-12): en lis-02 el modelo describía el algoritmo con una paráfrasis
+ * nueva cada vez, y ninguna lista de frases lo cerraba. Apunta a OBSERVAR el fallo. Solo para los ejercicios que lo
+ * necesitan; los demás usan lo que queda de la pista o PISTA_RESPALDO.
+ */
+export const PISTA_RESPALDO_POR_EJERCICIO: Record<string, string> = {
+  "lis-02": "Prueba a mano con [3, 1, 2, 1, 3]: ¿en qué orden salen los elementos y en qué orden deberían salir?",
+};
+
 export const PISTA_RESPALDO =
   "Prueba tu código a mano con un ejemplo pequeño del enunciado: ¿qué sale en cada paso y qué debería salir?";
 
@@ -189,5 +198,7 @@ export async function aplicarFiltro(
     return { retro: b.retro, accion: "reintento", terminos, aciertosQuitados: b.quitados };
   }
   const b = sinPlantilla(otra ?? r);
-  return { retro: sanear(b.retro, vetados), accion: "saneada", terminos, aciertosQuitados: b.quitados };
+  const saneada = sanear(b.retro, vetados);
+  const fija = PISTA_RESPALDO_POR_EJERCICIO[ejercicioId];
+  return { retro: fija ? { ...saneada, pista: fija } : saneada, accion: "saneada", terminos, aciertosQuitados: b.quitados };
 }

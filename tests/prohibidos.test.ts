@@ -176,3 +176,31 @@ test("el día del cupo empieza a las 00:00 de Colombia (05:00 UTC)", () => {
   assert.equal(inicioDiaBogota(new Date("2026-12-17T04:59:00Z")).toISOString(), "2026-12-16T05:00:00.000Z");
   assert.equal(inicioDiaBogota(new Date("2026-12-17T05:00:00Z")).toISOString(), "2026-12-17T05:00:00.000Z");
 });
+
+test("lis-02: si hay que sanear, la pista es la fija que apunta a observar el fallo", async () => {
+  const { PISTA_RESPALDO_POR_EJERCICIO } = await import("../lib/prohibidos");
+  const mala = retro("¿Cómo agregarías solo los que no hayas visto antes?");
+  const f = await aplicarFiltro(mala, "lis-02", "def unicos(lista):\n    return list(set(lista))\n", async () => mala);
+  assert.equal(f.accion, "saneada");
+  assert.equal(f.retro.pista, PISTA_RESPALDO_POR_EJERCICIO["lis-02"]);
+  // los demás ejercicios no tienen pista fija
+  const g = await aplicarFiltro(retro("Usa return."), "fun-01", "print(n)", async () => retro("Usa return."));
+  assert.equal(g.retro.pista, PISTA_RESPALDO);
+});
+
+test("cupo: tope global primero, 50 para las cuentas demo, 30 para el resto", async () => {
+  const { decidirCupo, esCuentaDemo, limitesDelEntorno } = await import("../lib/cupo");
+  const limites = limitesDelEntorno({});
+  assert.deepEqual(limites, { usuario: 30, demo: 50, global: 50 });
+  assert.deepEqual(limitesDelEntorno({ LIMITE_DIARIO: "10", LIMITE_DIARIO_DEMO: "x", LIMITE_GLOBAL_DIARIO: "200" }),
+    { usuario: 10, demo: 50, global: 200 });
+  const d = (email: string, usadosUsuario: number, usadosGlobal: number) => decidirCupo({ email, usadosUsuario, usadosGlobal, limites });
+  assert.ok(esCuentaDemo("Estudiante@Demo.Tutor-Programacion.Example"));
+  assert.ok(!esCuentaDemo("x@demo.tutor-programacion.example.com"));
+  assert.equal(d("a@b.co", 29, 10).permitido, true);
+  assert.equal(d("a@b.co", 30, 10).permitido, false);
+  assert.equal(d("estudiante@demo.tutor-programacion.example", 30, 10).permitido, true);
+  assert.equal(d("estudiante@demo.tutor-programacion.example", 50, 10).permitido, false);
+  const g = d("a@b.co", 0, 50);
+  assert.ok(!g.permitido && /toda la plataforma/.test(g.mensaje));
+});

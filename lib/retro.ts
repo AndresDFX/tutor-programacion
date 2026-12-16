@@ -3,13 +3,30 @@ export interface Problema {
   linea: number;
   explicacion: string;
 }
+export type Ejecucion = "ok" | "sintaxis" | "excepcion";
+export interface VeredictoCriterio {
+  criterio: string;
+  cumple: boolean;
+  nota: string;
+}
+export interface VeredictoCaso {
+  entrada: string;
+  esperada: string;
+  obtenida: string;
+  coincide: boolean;
+}
 export interface Retro {
+  /** Desde el 17-12 lo calcula el servidor (calificar); en los intentos anteriores lo decidía el modelo. */
   correcto: boolean;
   puntaje: number;
   resumen: string;
   aciertos: string[];
   problemas: Problema[];
   pista: string;
+  /** Veredicto del modelo (solo en las retros nuevas; las antiguas no lo tienen y se muestran igual). */
+  ejecucion?: Ejecucion;
+  criterios?: VeredictoCriterio[];
+  casos?: VeredictoCaso[];
 }
 
 /** Respuesta fija cuando el estudiante envía la plantilla sin cambios (no pasa por Bedrock). */
@@ -84,14 +101,37 @@ export function leerResultado(crudo: unknown): Resultado {
         .filter((p) => p.explicacion)
         .slice(0, 5),
       pista: limpiarTexto(r.pista),
+      ...veredictoGuardado(r),
     },
   };
 }
 
+/** Los campos del veredicto de una retro guardada, si los tiene (las antiguas no). */
+function veredictoGuardado(r: Record<string, unknown>): Pick<Retro, "ejecucion" | "criterios" | "casos"> {
+  const out: Pick<Retro, "ejecucion" | "criterios" | "casos"> = {};
+  if (r.ejecucion === "ok" || r.ejecucion === "sintaxis" || r.ejecucion === "excepcion") out.ejecucion = r.ejecucion;
+  if (Array.isArray(r.criterios))
+    out.criterios = (r.criterios as Record<string, unknown>[]).map((c) => ({
+      criterio: String(c?.criterio ?? ""), cumple: c?.cumple === true, nota: limpiarTexto(c?.nota) }));
+  if (Array.isArray(r.casos))
+    out.casos = (r.casos as Record<string, unknown>[]).map((c) => ({ entrada: String(c?.entrada ?? ""),
+      esperada: String(c?.esperada ?? ""), obtenida: String(c?.obtenida ?? ""), coincide: c?.coincide === true }));
+  return out;
+}
+
 /**
- * Rúbrica del puntaje y cortes del título, EN UN SOLO SITIO (propuesta del 16-12, la decide Julián). El prompt
- * (lib/prompt.ts) la copia tal cual al modelo, y el título de la retro sale de los mismos cortes, así que no pueden
- * desalinearse. De mayor a menor; 90-100 queda para lo resuelto (correcto = true), que lleva su propio título.
+ * Rúbrica del puntaje y cortes del título, EN UN SOLO SITIO. De mayor a menor; 100 es solo lo resuelto
+ * (correcto = true), que lleva su propio título.
+ *
+ * Desde el 17-12 el modelo ya no decide `correcto` ni `puntaje`: devuelve un veredicto (si el programa se ejecutaría,
+ * cada criterio cumplido o no y lo que saldría en cada caso de prueba) y el servidor calcula con `puntuar()`:
+ *  - correcto = se ejecuta («ok») y TODOS los criterios y TODOS los casos se cumplen → 100.
+ *  - Se ejecuta pero algo falla: puntaje = redondeo(89 × f), con f = (criterios cumplidos + casos que coinciden) /
+ *    (criterios + casos). Nunca pasa de 89.
+ *  - SyntaxError o excepción: los casos no se pueden ejecutar, así que cuentan solo los criterios (juzgados sobre la
+ *    lógica): puntaje = redondeo(69 × criterios cumplidos / criterios). Un error aislado con la lógica bien da 69, y
+ *    con una cuarta parte de los criterios fallando, 52: cae en 50-69. Nunca pasa de 69.
+ * Mismo veredicto → mismo puntaje. Los cortes de abajo traducen el número a un título.
  */
 export const RUBRICA: { desde: number; titulo: string; criterio: string }[] = [
   { desde: 70, titulo: "🔧 Casi", criterio: "funciona en lo principal y falla un caso límite, un criterio menor o el formato de la salida" },
@@ -102,6 +142,66 @@ export const RUBRICA: { desde: number; titulo: string; criterio: string }[] = [
 
 /** Cortes del título cuando aún no está resuelto, de mayor a menor. Salen de RUBRICA: cámbialos allí. */
 export const TITULOS_POR_PUNTAJE: { desde: number; titulo: string }[] = RUBRICA.map(({ desde, titulo }) => ({ desde, titulo }));
+
+/** La fórmula de arriba. Determinista: el mismo veredicto da siempre el mismo resultado. */
+export function puntuar(v: { ejecucion: Ejecucion; criterios: boolean[]; casos: boolean[] }): { correcto: boolean; puntaje: number } {
+  const c = v.criterios.filter(Boolean).length;
+  const k = v.casos.filter(Boolean).length;
+  const correcto = v.ejecucion === "ok" && v.criterios.length > 0 && c === v.criterios.length && k === v.casos.length;
+  if (correcto) return { correcto, puntaje: 100 };
+  if (v.ejecucion !== "ok") return { correcto, puntaje: v.criterios.length ? Math.round((69 * c) / v.criterios.length) : 0 };
+  const total = v.criterios.length + v.casos.length;
+  return { correcto, puntaje: total ? Math.min(89, Math.round((89 * (c + k)) / total)) : 0 };
+}
+
+/** Lo que devuelve el modelo con el esquema nuevo (lib/prompt.ts), ya validado. */
+export type ResultadoModelo = { ok: true; retro: Retro } | { ok: false; error: string };
+
+/**
+ * Convierte la respuesta del modelo en una Retro, calculando correcto y puntaje en el servidor. Los criterios y los
+ * casos se emparejan POR POSICIÓN con los del ejercicio; uno que falte cuenta como no cumplido.
+ */
+export function calificar(
+  ej: { criterios: string[]; casos: { entrada: string; salida: string }[] }, crudo: unknown,
+): ResultadoModelo {
+  let d: unknown = crudo;
+  if (typeof d === "string") {
+    try {
+      d = JSON.parse(d);
+    } catch {
+      return { ok: false, error: "Respuesta ilegible del tutor." };
+    }
+  }
+  const r = (d ?? {}) as Record<string, unknown>;
+  if (typeof r.resumen !== "string" || !Array.isArray(r.criterios)) {
+    return { ok: false, error: "El tutor devolvió una revisión incompleta." };
+  }
+  const ejecucion: Ejecucion = r.ejecucion === "sintaxis" || r.ejecucion === "excepcion" ? r.ejecucion : "ok";
+  const crit = r.criterios as Record<string, unknown>[];
+  const cas = (Array.isArray(r.casos) ? r.casos : []) as Record<string, unknown>[];
+  const criterios = ej.criterios.map((criterio, i) => ({ criterio, cumple: crit[i]?.cumple === true, nota: limpiarTexto(crit[i]?.nota) }));
+  const casos = ej.casos.map((c, i) => ({ entrada: c.entrada, esperada: c.salida, obtenida: limpiarTexto(cas[i]?.obtenida),
+    coincide: ejecucion === "ok" && cas[i]?.coincide === true }));
+  const { correcto, puntaje } = puntuar({ ejecucion, criterios: criterios.map((c) => c.cumple), casos: casos.map((c) => c.coincide) });
+  const base = leerResultado({ retro: { ...r, correcto, puntaje } });
+  if (!base.ok) return base;
+  let { problemas, resumen, pista } = base.retro;
+  if (correcto) problemas = [];
+  else if (!problemas.length) {
+    // el modelo escribió como si estuviera resuelto: el resumen y la pista tampoco sirven
+    const f0 = casos.find((c) => !c.coincide);
+    resumen = "Vas por buen camino, pero tu código todavía no cumple todo lo que pide el enunciado.";
+    pista = f0 && ejecucion === "ok"
+      ? `Prueba a mano con ${f0.entrada}: ¿qué da tu código y qué se espera?`
+      : "Revisa cada criterio del enunciado con un ejemplo pequeño: ¿cuál no se cumple todavía?";
+    // el modelo no vio el fallo pero un caso lo muestra: se dice con el propio caso (es público, no da la solución)
+    const f = casos.find((c) => !c.coincide);
+    problemas = [{ linea: 0, explicacion: f && ejecucion === "ok"
+      ? `Con ${f.entrada} se espera ${f.esperada}${f.obtenida ? ` y tu programa da ${f.obtenida}` : ""}.`
+      : "Hay un criterio del enunciado que todavía no se cumple: vuelve a leerlo y prueba tu código con un ejemplo." }];
+  }
+  return { ok: true, retro: { ...base.retro, resumen, pista, problemas, ejecucion, criterios, casos } };
+}
 
 export const tituloRetro = (r: Pick<Retro, "correcto" | "puntaje">) =>
   r.correcto ? "✅ ¡Resuelto!" : (TITULOS_POR_PUNTAJE.find((t) => r.puntaje >= t.desde)?.titulo ?? "Por empezar");

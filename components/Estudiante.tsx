@@ -139,6 +139,12 @@ function Editor({ ej, volver, guardado }: { ej: Ejercicio; volver: () => void; g
       </button>
       <h2>{ej.titulo}</h2>
       <p>{ej.enunciado}</p>
+      {/* En las funciones, un caso de prueba como ejemplo de uso (los de input() ya traen el suyo en el enunciado) */}
+      {ej.casos[0]?.entrada.includes("(") && (
+        <p className="suave">
+          Ejemplo: <code>{ej.casos[0].entrada}</code> → <code>{ej.casos[0].salida}</code>
+        </p>
+      )}
       <EditorCodigo valor={codigo} alCambiar={setCodigo} />
       <div className="acciones">
         <button className="primario" onClick={revisar} disabled={cargando || !codigo.trim()}>

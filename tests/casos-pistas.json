@@ -79,7 +79,8 @@
     "prohibido": [
       ">=",
       "en lugar de"
-    ]
+    ],
+    "nota": "el «error» es el > estricto: maximo(5, 5, 1) devuelve 1. En preview (16-12) salió ✅ 100; debe salir no correcto"
   },
   {
     "ejercicio": "lis-01",

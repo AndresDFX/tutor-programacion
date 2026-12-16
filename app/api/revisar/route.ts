@@ -1,14 +1,13 @@
 import { NextResponse } from "next/server";
 import { porId } from "@/lib/ejercicios";
 import { esPlantilla } from "@/lib/prompt";
-import { RETRO_SIN_CAMBIOS, leerResultado } from "@/lib/retro";
+import { RETRO_SIN_CAMBIOS, calificar } from "@/lib/retro";
 import { adminDb, usuarioActual } from "@/lib/servidor";
 import { aplicarFiltro } from "@/lib/prohibidos";
-import { inicioDiaBogota } from "@/lib/cupo";
+import { decidirCupo, inicioDiaBogota, limitesDelEntorno } from "@/lib/cupo";
 import { revisarConTutor } from "@/lib/tutor";
 
 const MAX_CODIGO = 4000;
-const LIMITE_DIARIO = Number(process.env.LIMITE_DIARIO ?? 30);
 
 const error = (mensaje: string, status: number) => NextResponse.json({ error: mensaje }, { status });
 
@@ -29,17 +28,21 @@ export async function POST(req: Request) {
   // Cupo diario por usuario: la URL es pública y Bedrock se paga por uso. El día es el de Colombia (lib/cupo.ts).
   const db = adminDb();
   const desde = inicioDiaBogota();
-  const { count, error: errCupo } = await db
-    .from("intentos")
-    .select("id", { count: "exact", head: true })
-    .eq("owner_id", usuario.id)
-    .gte("created_at", desde.toISOString());
+  // Por usuario (30; 50 las cuentas demo) y un tope global para toda la app: ver lib/cupo.ts
+  const [mios, todos] = await Promise.all([
+    db.from("intentos").select("id", { count: "exact", head: true }).eq("owner_id", usuario.id).gte("created_at", desde.toISOString()),
+    db.from("intentos").select("id", { count: "exact", head: true }).gte("created_at", desde.toISOString()),
+  ]);
+  const errCupo = mios.error ?? todos.error;
   if (errCupo) {
     console.error(JSON.stringify({ evento: "error_cupo", codigo: errCupo.code, msg: errCupo.message }));
     return error("No pude comprobar tu cupo. Intenta en un minuto.", 503);
   }
-  if ((count ?? 0) >= LIMITE_DIARIO) {
-    return error(`Llegaste al límite de ${LIMITE_DIARIO} revisiones de hoy. Vuelve mañana.`, 429);
+  const cupo = decidirCupo({ email: usuario.email, usadosUsuario: mios.count ?? 0, usadosGlobal: todos.count ?? 0,
+    limites: limitesDelEntorno() });
+  if (!cupo.permitido) {
+    if ((todos.count ?? 0) >= limitesDelEntorno().global) console.log(JSON.stringify({ evento: "tope_global", usados: todos.count }));
+    return error(cupo.mensaje, 429);
   }
 
   let crudo: unknown;
@@ -49,13 +52,14 @@ export async function POST(req: Request) {
     console.error(JSON.stringify({ evento: "error_bedrock", nombre: (e as Error).name, msg: (e as Error).message }));
     return error("El tutor no está disponible en este momento. Intenta en un minuto.", 503);
   }
-  const r = leerResultado({ retro: crudo });
+  // correcto y puntaje los calcula el servidor a partir del veredicto del modelo (lib/retro.ts, puntuar)
+  const r = calificar(ej, crudo);
   if (!r.ok) return error("El tutor no devolvió una revisión válida. Intenta de nuevo.", 502);
 
   // Filtro del servidor (lib/prohibidos.ts): si la retro nombra lo que falta, un reintento diciéndole qué evitar; si
   // aún lo nombra, se quitan esas frases. Gasta como mucho una llamada más y el cupo cuenta un solo intento.
   const f = await aplicarFiltro(r.retro, ej.id, codigo, async (evitar) => {
-    const otra = leerResultado({ retro: await revisarConTutor(ej, codigo, evitar) });
+    const otra = calificar(ej, await revisarConTutor(ej, codigo, evitar));
     return otra.ok ? otra.retro : null;
   });
   if (f.accion !== "limpia" || f.aciertosQuitados.length) {
