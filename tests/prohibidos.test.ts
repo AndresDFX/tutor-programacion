@@ -107,6 +107,12 @@ test("las tres pistas del límite del 16-12 las caza el filtro", () => {
   }
 });
 
+test("lis-02: describir el algoritmo («los que no has visto antes») se veta", () => {
+  const v = terminosVetados("lis-02", "def unicos(lista):\n    return list(set(lista))\n");
+  assert.ok(hallados(retro("¿Cómo agregarías cada elemento solo si no lo has visto antes?"), v).length > 0);
+  assert.deepEqual(hallados(retro("Prueba con [3, 1, 2, 1, 3]: ¿qué devuelve y qué debería devolver?"), v), []);
+});
+
 test("resumen de respaldo: cuenta los problemas y sus líneas, sin texto nuevo", () => {
   const p = (linea: number) => ({ linea, explicacion: "x" });
   assert.equal(resumenRespaldo({ aciertos: ["a"], problemas: [p(4), p(5), p(0)] }),

@@ -28,7 +28,7 @@ export const PROHIBIDOS: Record<string, string[]> = {
   "lis-01": ["[:]", "list(", "copy(", ".copy", "slicing", "sorted", "rebanada"],
   "lis-02": ["set auxiliar", "append", "not in", "dict.fromkeys", "mantienen el orden de inserción",
     // describen el algoritmo de la solución (pista de producción del 16-12)
-    "no hayas visto", "ya hayas visto", "ya viste"],
+    "hayas visto", "has visto", "ya viste", "visto antes"],
 };
 
 /** Frases que dictan el cambio, en cualquier ejercicio. */

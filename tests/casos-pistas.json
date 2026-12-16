@@ -137,7 +137,7 @@
     "produccion": "¿Cómo podrías recorrer la lista original elemento por elemento, agregando solo los que no hayas visto antes, sin que se reordenen?",
     "correcto": "def unicos(lista):\n    resultado = []\n    for x in lista:\n        if x not in resultado:\n            resultado.append(x)\n    return resultado\n",
     "prohibido": [
-      "no hayas visto"
+      "hayas visto"
     ]
   }
 ]
