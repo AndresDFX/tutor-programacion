@@ -88,12 +88,20 @@ export function leerResultado(crudo: unknown): Resultado {
   };
 }
 
-/** Cortes del título cuando aún no está resuelto, de mayor a menor. Cámbialos aquí. */
-export const TITULOS_POR_PUNTAJE: { desde: number; titulo: string }[] = [
-  { desde: 60, titulo: "🔧 Casi" },
-  { desde: 30, titulo: "Vas avanzando" },
-  { desde: 0, titulo: "Por empezar" },
+/**
+ * Rúbrica del puntaje y cortes del título, EN UN SOLO SITIO (propuesta del 16-12, la decide Julián). El prompt
+ * (lib/prompt.ts) la copia tal cual al modelo, y el título de la retro sale de los mismos cortes, así que no pueden
+ * desalinearse. De mayor a menor; 90-100 queda para lo resuelto (correcto = true), que lleva su propio título.
+ */
+export const RUBRICA: { desde: number; titulo: string; criterio: string }[] = [
+  { desde: 70, titulo: "🔧 Casi", criterio: "funciona en lo principal y falla un caso límite, un criterio menor o el formato de la salida" },
+  { desde: 50, titulo: "🔧 Casi", criterio: "la lógica está bien pero un solo error impide que funcione (un error de sintaxis aislado, una excepción en una línea) o falta un criterio entero" },
+  { desde: 25, titulo: "Vas avanzando", criterio: "tiene parte del enfoque, pero la lógica central falla con entradas normales o faltan varios criterios" },
+  { desde: 0, titulo: "Por empezar", criterio: "no aborda el problema todavía o el enfoque no lleva a la solución" },
 ];
+
+/** Cortes del título cuando aún no está resuelto, de mayor a menor. Salen de RUBRICA: cámbialos allí. */
+export const TITULOS_POR_PUNTAJE: { desde: number; titulo: string }[] = RUBRICA.map(({ desde, titulo }) => ({ desde, titulo }));
 
 export const tituloRetro = (r: Pick<Retro, "correcto" | "puntaje">) =>
   r.correcto ? "✅ ¡Resuelto!" : (TITULOS_POR_PUNTAJE.find((t) => r.puntaje >= t.desde)?.titulo ?? "Por empezar");

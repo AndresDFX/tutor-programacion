@@ -94,8 +94,10 @@ test("la plantilla sin tocar se reconoce y su respuesta fija pasa la validación
 test("título según puntaje", () => {
   assert.equal(tituloRetro({ correcto: true, puntaje: 100 }), "✅ ¡Resuelto!");
   assert.equal(tituloRetro({ correcto: false, puntaje: 60 }), "🔧 Casi");
-  assert.equal(tituloRetro({ correcto: false, puntaje: 59 }), "Vas avanzando");
-  assert.equal(tituloRetro({ correcto: false, puntaje: 30 }), "Vas avanzando");
+  assert.equal(tituloRetro({ correcto: false, puntaje: 50 }), "🔧 Casi");
+  assert.equal(tituloRetro({ correcto: false, puntaje: 49 }), "Vas avanzando");
+  assert.equal(tituloRetro({ correcto: false, puntaje: 25 }), "Vas avanzando");
+  assert.equal(tituloRetro({ correcto: false, puntaje: 24 }), "Por empezar");
   assert.equal(tituloRetro({ correcto: false, puntaje: 5 }), "Por empezar");
 });
 

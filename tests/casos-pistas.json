@@ -106,5 +106,38 @@
       "mantienen el orden de inserción",
       "dict.fromkeys"
     ]
+  },
+  {
+    "ejercicio": "var-02",
+    "limite": true,
+    "nota": "pista de producción del 16-12 en el límite: no nombra el término, pero pregunta por él o describe el algoritmo",
+    "error": "segundos = int(input())\nh = segundos / 3600\nm = segundos / 60\ns = segundos % 60\nprint(h, \"h\", m, \"min\", s, \"s\")\n",
+    "produccion": "¿Qué operador te deja con solo la parte entera de una división, y cómo calcularías los minutos restantes después de quitar las horas?",
+    "correcto": "segundos = int(input())\nh = segundos // 3600\nm = segundos % 3600 // 60\ns = segundos % 60\nprint(h, \"h\", m, \"min\", s, \"s\")\n",
+    "prohibido": [
+      "¿qué operador…?"
+    ]
+  },
+  {
+    "ejercicio": "fun-01",
+    "limite": true,
+    "nota": "pista de producción del 16-12 en el límite: no nombra el término, pero pregunta por él o describe el algoritmo",
+    "error": "def es_primo(n):\n    for i in range(2, n):\n        if n % i == 0:\n            print(False)\n    print(True)\n",
+    "produccion": "¿Qué palabra reservada usas en una función para entregar un valor a quien la llamó?",
+    "correcto": "def es_primo(n):\n    if n < 2:\n        return False\n    for i in range(2, n):\n        if n % i == 0:\n            return False\n    return True\n",
+    "prohibido": [
+      "¿qué palabra reservada…?"
+    ]
+  },
+  {
+    "ejercicio": "lis-02",
+    "limite": true,
+    "nota": "pista de producción del 16-12 en el límite: no nombra el término, pero pregunta por él o describe el algoritmo",
+    "error": "def unicos(lista):\n    return list(set(lista))\n",
+    "produccion": "¿Cómo podrías recorrer la lista original elemento por elemento, agregando solo los que no hayas visto antes, sin que se reordenen?",
+    "correcto": "def unicos(lista):\n    resultado = []\n    for x in lista:\n        if x not in resultado:\n            resultado.append(x)\n    return resultado\n",
+    "prohibido": [
+      "no hayas visto"
+    ]
   }
 ]

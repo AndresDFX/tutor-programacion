@@ -13,6 +13,7 @@
  *  - Las frases que dictan un cambio («en lugar de», «reemplaza»…) cuentan siempre.
  * La fuente de cada lista es tests/casos-pistas.json (lo que el tutor dijo en producción y no debe repetir).
  */
+import { porId } from "./ejercicios";
 import type { Retro } from "./retro";
 
 export const PROHIBIDOS: Record<string, string[]> = {
@@ -25,15 +26,36 @@ export const PROHIBIDOS: Record<string, string[]> = {
   "fun-01": ["return"],
   "fun-02": [">=", "max("],
   "lis-01": ["[:]", "list(", "copy(", ".copy", "slicing", "sorted", "rebanada"],
-  "lis-02": ["set auxiliar", "append", "not in", "dict.fromkeys", "mantienen el orden de inserción"],
+  "lis-02": ["set auxiliar", "append", "not in", "dict.fromkeys", "mantienen el orden de inserción",
+    // describen el algoritmo de la solución (pista de producción del 16-12)
+    "no hayas visto", "ya hayas visto", "ya viste"],
 };
 
 /** Frases que dictan el cambio, en cualquier ejercicio. */
 export const FRASES_DICTADO = ["en lugar de", "en vez de", "reemplaza", "reemplázalo", "sustituye", "cámbialo por",
-  "cambia el operador", "cambia la función", "por el de comparación"];
+  "cambia el operador", "cambia la función", "por el de comparación",
+  ...["¿qué operador…?", "¿qué palabra reservada…?", "¿qué palabra clave…?", "¿qué función…?", "¿qué método…?"]];
+
+/**
+ * Preguntas que piden NOMBRAR la pieza que falta (16-12: «¿qué operador te deja con la parte entera…?», «¿qué palabra
+ * reservada usas para entregar un valor…?»). Criterio: el interrogativo (qué/que/cuál/cual/cuáles) va SEGUIDO de la
+ * categoría, con «es el/la» opcional en medio. Así «¿qué hace el operador que usaste?» o «¿qué produce la función en
+ * la línea 3?» pasan (el interrogativo va con un verbo), y «¿qué función cumple la línea 3?» también (función = papel).
+ * Límite conocido: «¿qué operador usaste en la línea 2?» se veta aunque pregunte por lo que el estudiante ya escribió;
+ * se acepta porque sanear() solo quita esa frase y el reintento lo reformula.
+ */
+const INTERROGATIVO = "(?<![\\p{L}])(?:qu[eé]|cu[aá]l(?:es)?)\\s+(?:es\\s+(?:el|la)\\s+|son\\s+(?:los|las)\\s+)?";
+const PREGUNTAS: Record<string, RegExp> = {
+  "¿qué operador…?": new RegExp(INTERROGATIVO + "operador(?:es)?(?![\\p{L}])", "u"),
+  "¿qué palabra reservada…?": new RegExp(INTERROGATIVO + "palabras?\\s+reservadas?", "u"),
+  "¿qué palabra clave…?": new RegExp(INTERROGATIVO + "palabras?\\s+claves?", "u"),
+  "¿qué función…?": new RegExp(INTERROGATIVO + "funci[oó]n(?:es)?(?![\\p{L}])(?!\\s+(?:cumple|tiene|hace|desempeña))", "u"),
+  "¿qué método…?": new RegExp(INTERROGATIVO + "m[eé]todos?(?![\\p{L}])", "u"),
+};
 
 const escapar = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const patron = (t: string) => {
+  if (PREGUNTAS[t]) return PREGUNTAS[t];
   const p = escapar(t.toLowerCase());
   return new RegExp((/^\w/.test(t) ? "(?<![\\p{L}\\p{N}_])" : "") + p + (/\w$/.test(t) ? "(?![\\p{L}\\p{N}_])" : ""), "u");
 };
@@ -56,6 +78,24 @@ export function hallados(r: Retro, vetados: string[]): string[] {
 export const PISTA_RESPALDO =
   "Prueba tu código a mano con un ejemplo pequeño del enunciado: ¿qué sale en cada paso y qué debería salir?";
 
+/**
+ * Resumen de respaldo cuando sanear() vacía el resumen: dice algo útil (cuántas cosas revisar y dónde) usando solo
+ * datos de la retro YA saneada, así que no puede revelar nada nuevo.
+ */
+export function resumenRespaldo(r: Pick<Retro, "aciertos" | "problemas">): string {
+  const n = r.problemas.length;
+  const lineas = [...new Set(r.problemas.map((p) => p.linea).filter((l) => l > 0))].sort((a, b) => a - b);
+  const inicio = r.aciertos.length ? "Vas bien en lo básico" : "Ya tienes un punto de partida";
+  if (!n) return `${inicio}; la pista de abajo te dice por dónde seguir.`;
+  const cosas = n === 1 ? "hay una cosa que revisar" : `hay ${n} cosas que revisar`;
+  const generales = n - r.problemas.filter((p) => p.linea > 0).length;
+  const lista = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}` : xs[0]);
+  const donde = lineas.length
+    ? ` en ${lineas.length === 1 ? "la línea" : "las líneas"} ${lista(lineas.map(String))}${generales ? " y en el programa en general" : ""}`
+    : "";
+  return `${inicio}; ${cosas}${donde}.`;
+}
+
 /** Quita las frases que contienen un término vetado. Si la pista queda vacía, pone una genérica que no da nada. */
 export function sanear(r: Retro, vetados: string[]): Retro {
   const malo = (s: string) => vetados.some((t) => patron(t).test(s.toLowerCase()));
@@ -63,8 +103,44 @@ export function sanear(r: Retro, vetados: string[]): Retro {
     s.split(/(?<=[.!?])\s+/u).map((f) => f.trim()).filter((f) => f && !malo(f)).join(" ").trim();
   const problemas = r.problemas
     .map((p) => ({ ...p, explicacion: limpiar(p.explicacion) || "Revisa esta línea con un ejemplo a mano." }));
-  return { ...r, resumen: limpiar(r.resumen) || "Revisa los detalles de abajo.", pista: limpiar(r.pista) || PISTA_RESPALDO,
-    problemas };
+  const resumen = limpiar(r.resumen) || resumenRespaldo({ aciertos: r.aciertos, problemas });
+  return { ...r, resumen, pista: limpiar(r.pista) || PISTA_RESPALDO, problemas };
+}
+
+export const ACIERTO_RESPALDO = "Tu programa cumple lo que pide el enunciado.";
+
+const sinLineas = (t: string) => t.replace(/\b(?:l[ií]neas?)\s+\d+(?:\s*(?:,|y|-|a)\s*\d+)*/giu, " ");
+const menciona = (texto: string, t: string) =>
+  new RegExp(`(?<![\\p{L}\\p{N}_.])${escapar(t)}(?![\\p{L}\\p{N}_])`, "iu").test(texto);
+
+/**
+ * Aciertos que solo elogian la plantilla (16-12, cond-02: «Conviertes el texto a número con float()», y float(input())
+ * venía dado). Heurística:
+ *  - «de la plantilla» = las llamadas (float, input, int…) y los nombres definidos con def en la plantilla.
+ *  - «del estudiante» = identificadores de 2+ letras (incluidas palabras de Python como if o for) y números que están en su código y NO en la
+ *    plantilla (los números de línea del texto no cuentan).
+ * Un acierto se quita si menciona algo de la plantilla y nada del estudiante. Límites: no ve paráfrasis sin el nombre
+ * («conviertes la nota a número» pasa), y si el estudiante reusa una llamada de la plantilla en su parte (otro
+ * float(input())), un acierto que solo diga «float()» se quita aunque hable de lo suyo. Si un código correcto se queda
+ * sin aciertos, se pone uno genérico.
+ */
+export function quitarAciertosDePlantilla(r: Retro, plantilla: string, codigo: string): { retro: Retro; quitados: string[] } {
+  const ids = (t: string) => new Set(t.match(/[A-Za-z_][A-Za-z0-9_]*|\d+(?:\.\d+)?/g) ?? []);
+  const dePlantilla = new Set([...plantilla.matchAll(/([A-Za-z_]\w*)\s*\(/g), ...plantilla.matchAll(/def\s+(\w+)/g)].map((m) => m[1]));
+  dePlantilla.delete("def");
+  const enPlantilla = ids(plantilla);
+  // una sola letra (i, x) casaría con palabras sueltas del español; los números sí cuentan
+  const delEstudiante = [...ids(codigo)].filter((t) => !enPlantilla.has(t) && (t.length >= 2 || /\d/.test(t)));
+  if (!dePlantilla.size) return { retro: r, quitados: [] };
+  const quitados: string[] = [];
+  const aciertos = r.aciertos.filter((a) => {
+    const t = sinLineas(a);
+    const solo = [...dePlantilla].some((p) => menciona(t, p)) && !delEstudiante.some((e) => menciona(t, e));
+    if (solo) quitados.push(a);
+    return !solo;
+  });
+  if (r.correcto && !aciertos.length) aciertos.push(ACIERTO_RESPALDO);
+  return { retro: { ...r, aciertos }, quitados };
 }
 
 /**
@@ -73,18 +149,25 @@ export function sanear(r: Retro, vetados: string[]): Retro {
  */
 export async function aplicarFiltro(
   r: Retro, ejercicioId: string, codigo: string, reintentar: (evitar: string[]) => Promise<Retro | null>,
-): Promise<{ retro: Retro; accion: "limpia" | "reintento" | "saneada"; terminos: string[] }> {
+): Promise<{ retro: Retro; accion: "limpia" | "reintento" | "saneada"; terminos: string[]; aciertosQuitados: string[] }> {
+  const plantilla = porId(ejercicioId)?.plantilla ?? "";
+  const sinPlantilla = (x: Retro) => quitarAciertosDePlantilla(x, plantilla, codigo);
+  const a = sinPlantilla(r);
   // Si ya está resuelto no hay solución que revelar: la mejora opcional puede nombrar lo que quiera
-  if (r.correcto) return { retro: r, accion: "limpia", terminos: [] };
+  if (r.correcto) return { retro: a.retro, accion: "limpia", terminos: [], aciertosQuitados: a.quitados };
   const vetados = terminosVetados(ejercicioId, codigo);
   const terminos = hallados(r, vetados);
-  if (!terminos.length) return { retro: r, accion: "limpia", terminos };
+  if (!terminos.length) return { retro: a.retro, accion: "limpia", terminos, aciertosQuitados: a.quitados };
   let otra: Retro | null = null;
   try {
     otra = await reintentar(terminos);
   } catch {
     otra = null;
   }
-  if (otra && !hallados(otra, vetados).length) return { retro: otra, accion: "reintento", terminos };
-  return { retro: sanear(otra ?? r, vetados), accion: "saneada", terminos };
+  if (otra && !hallados(otra, vetados).length) {
+    const b = sinPlantilla(otra);
+    return { retro: b.retro, accion: "reintento", terminos, aciertosQuitados: b.quitados };
+  }
+  const b = sinPlantilla(otra ?? r);
+  return { retro: sanear(b.retro, vetados), accion: "saneada", terminos, aciertosQuitados: b.quitados };
 }

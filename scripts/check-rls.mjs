@@ -1,6 +1,7 @@
 // Prueba de las políticas RLS con usuarios reales por el Data API (no por SQL, que salta RLS).
 // Crea 2 estudiantes y 2 docentes de prueba; borra sus filas aquí y los usuarios después (ver la salida "test user:").
 //   AMPLIFY_BACKEND_URL=... AMPLIFY_BACKEND_PUBLISHABLE_KEY=... CHECK_PASSWORD=... node scripts/check-rls.mjs
+// Nunca usa las cuentas demo (*@demo.tutor-programacion.example): crea las suyas y no gasta el cupo del evaluador.
 // En un despliegue, AWS_REGION debe ser la región del backend (el cliente service_role firma con SigV4).
 import { createClient, createClientFromEnv } from "@aws-amplifygen3/backend-client-js";
 import { fromNodeProviderChain } from "@aws-sdk/credential-providers";

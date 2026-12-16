@@ -4,6 +4,7 @@ import { esPlantilla } from "@/lib/prompt";
 import { RETRO_SIN_CAMBIOS, leerResultado } from "@/lib/retro";
 import { adminDb, usuarioActual } from "@/lib/servidor";
 import { aplicarFiltro } from "@/lib/prohibidos";
+import { inicioDiaBogota } from "@/lib/cupo";
 import { revisarConTutor } from "@/lib/tutor";
 
 const MAX_CODIGO = 4000;
@@ -25,10 +26,9 @@ export async function POST(req: Request) {
   // La plantilla sin tocar no gasta Bedrock, ni el cupo, ni se guarda como intento.
   if (esPlantilla(ej, codigo)) return NextResponse.json({ retro: RETRO_SIN_CAMBIOS, guardado: false });
 
-  // Cupo diario por usuario: la URL es pública y Bedrock se paga por uso.
+  // Cupo diario por usuario: la URL es pública y Bedrock se paga por uso. El día es el de Colombia (lib/cupo.ts).
   const db = adminDb();
-  const desde = new Date();
-  desde.setUTCHours(0, 0, 0, 0);
+  const desde = inicioDiaBogota();
   const { count, error: errCupo } = await db
     .from("intentos")
     .select("id", { count: "exact", head: true })
@@ -58,9 +58,10 @@ export async function POST(req: Request) {
     const otra = leerResultado({ retro: await revisarConTutor(ej, codigo, evitar) });
     return otra.ok ? otra.retro : null;
   });
-  if (f.accion !== "limpia") {
-    // Solo el ejercicio y los términos: nunca el código del estudiante
-    console.log(JSON.stringify({ evento: "filtro_pistas", ejercicioId: ej.id, terminos: f.terminos, accion: f.accion }));
+  if (f.accion !== "limpia" || f.aciertosQuitados.length) {
+    // Solo el ejercicio, los términos y cuántos aciertos se quitaron: nunca el código del estudiante
+    console.log(JSON.stringify({ evento: "filtro_pistas", ejercicioId: ej.id, terminos: f.terminos, accion: f.accion,
+      aciertosQuitados: f.aciertosQuitados.length }));
   }
   const retro = f.retro;
 

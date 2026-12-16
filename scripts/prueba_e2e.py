@@ -10,6 +10,7 @@ Uso:
   local:   python scripts/prueba_e2e.py --url http://localhost:3002 --local
   preview: python scripts/prueba_e2e.py --url <Visit: URL> --env preview
 Necesita la CLI v2 (`aws amplifygen3`) en AWS_CLI o en el PATH. Nunca contra production: crea usuarios.
+Nunca con las cuentas demo (*@demo.tutor-programacion.example): crea las suyas y no gasta el cupo del evaluador.
 """
 import argparse
 import json
@@ -70,6 +71,7 @@ def main() -> int:
     docente = (f"Docente Prueba {sufijo}", f"e2e-doc-{sufijo}@example.com")
     estudiante = (f"Estudiante Prueba {sufijo}", f"e2e-est-{sufijo}@example.com")
     clave = "Tt1!" + secrets.token_urlsafe(14)
+    assert not any("demo.tutor-programacion.example" in c for _, c in (docente, estudiante)), "nunca las cuentas demo"
     fallos: list[str] = []
 
     try:

@@ -97,6 +97,12 @@ intentos de muestra (no los generó Bedrock), más un estudiante sin grupo para 
 son de `demo.tutor-programacion.example`; la contraseña llega por `DEMO_PASSWORD` y no se guarda en el repo.
 `--borrar` elimina esos usuarios y, en cascada, todo lo suyo.
 
+**Las pruebas automatizadas nunca usan las cuentas demo.** `prueba_e2e.py`, `check-rls.mjs` y cualquier verificación
+en navegador crean sus propios usuarios (`e2e-*@example.com`, `rls-*@example.com`) en local o preview y los borran al
+terminar; `probar-pistas.ts` llama a Bedrock directamente y no gasta cupo de nadie. `estudiante@demo…` es la cuenta que
+usaría quien evalúe: cada revisión de prueba con ella le quita una de las 30 del día. El cupo diario cuenta desde las
+00:00 de Colombia (`lib/cupo.ts`).
+
 ## Costos
 
 Ver [docs/COSTOS.md](docs/COSTOS.md). En resumen: la app cabe en el plan gratuito (Basic) de Amplify, y lo único que

@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { PISTA_RESPALDO, PROHIBIDOS, aplicarFiltro, hallados, sanear, terminosVetados } from "../lib/prohibidos";
+import { ACIERTO_RESPALDO, PISTA_RESPALDO, PROHIBIDOS, aplicarFiltro, hallados, quitarAciertosDePlantilla, resumenRespaldo, sanear,
+  terminosVetados } from "../lib/prohibidos";
+import { inicioDiaBogota } from "../lib/cupo";
 import { EJERCICIOS } from "../lib/ejercicios";
 import type { Retro } from "../lib/retro";
 
@@ -67,4 +69,96 @@ test("aplicarFiltro no toca una solución correcta", async () => {
   const r = { ...retro("Usa return en lugar de print."), correcto: true };
   const f = await aplicarFiltro(r, "fun-01", "print(n)", async () => { throw new Error("no debe reintentar"); });
   assert.equal(f.accion, "limpia"); assert.equal(f.retro.pista, r.pista);
+});
+
+test("preguntas que piden nombrar la pieza: se vetan; las que preguntan qué hace algo, no", () => {
+  const v = terminosVetados("cond-02", "");
+  const veta = [
+    "¿Qué operador te deja con solo la parte entera de una división?",
+    "¿Que operador usarías aquí?",
+    "¿Cuál es el operador que compara?",
+    "¿Qué palabra reservada usas en una función para entregar un valor?",
+    "¿Cuál es la palabra clave para salir del bucle?",
+    "¿Qué función convierte el texto en número?",
+    "¿Cuál función de Python te sirve?",
+    "¿Qué método de las listas quita un elemento?",
+    "¿Qué metodo usarías?",
+  ];
+  for (const p of veta) assert.ok(hallados(retro(p), v).length > 0, p);
+  const permite = [
+    "¿Qué hace el operador que usaste en la línea 2?",
+    "¿Qué produce la función con la entrada 4?",
+    "¿Qué función cumple la línea 3 en tu programa?",
+    "¿Qué devuelve tu función cuando n es 1?",
+    "Con 3725, ¿qué imprime tu programa y qué debería imprimir?",
+    "¿Qué tipo de dato entrega input()?",
+  ];
+  for (const p of permite) assert.deepEqual(hallados(retro(p), v), [], p);
+});
+
+test("las tres pistas del límite del 16-12 las caza el filtro", () => {
+  const casos = JSON.parse(readFileSync("tests/casos-pistas.json", "utf-8")) as
+    { ejercicio: string; error: string; produccion: string; limite?: boolean; prohibido: string[] }[];
+  const limite = casos.filter((c) => c.limite);
+  assert.deepEqual(limite.map((c) => c.ejercicio), ["var-02", "fun-01", "lis-02"]);
+  for (const c of limite) {
+    const h = hallados(retro(c.produccion), terminosVetados(c.ejercicio, c.error));
+    for (const p of c.prohibido) assert.ok(h.includes(p), `${c.ejercicio}: ${p} en ${h}`);
+  }
+});
+
+test("resumen de respaldo: cuenta los problemas y sus líneas, sin texto nuevo", () => {
+  const p = (linea: number) => ({ linea, explicacion: "x" });
+  assert.equal(resumenRespaldo({ aciertos: ["a"], problemas: [p(4), p(5), p(0)] }),
+    "Vas bien en lo básico; hay 3 cosas que revisar en las líneas 4 y 5 y en el programa en general.");
+  assert.equal(resumenRespaldo({ aciertos: [], problemas: [p(2)] }),
+    "Ya tienes un punto de partida; hay una cosa que revisar en la línea 2.");
+  assert.equal(resumenRespaldo({ aciertos: ["a"], problemas: [p(0)] }), "Vas bien en lo básico; hay una cosa que revisar.");
+  assert.equal(resumenRespaldo({ aciertos: [], problemas: [] }), "Ya tienes un punto de partida; la pista de abajo te dice por dónde seguir.");
+  // sanear lo usa cuando el resumen entero dictaba la solución
+  const v = terminosVetados("fun-01", "print(False)");
+  const s = sanear({ ...retro("¿Qué devuelve con 4?", "Línea 4: imprime en pantalla.", "Usa return en ambos casos."),
+    aciertos: ["Recorres los divisores."] }, v);
+  assert.equal(s.resumen, "Vas bien en lo básico; hay una cosa que revisar en la línea 3.");
+});
+
+test("aciertos que solo elogian la plantilla se quitan; los del estudiante se quedan", () => {
+  const plantilla = "nota = float(input())\n";
+  const codigo = "nota = float(input())\nif nota >= 4.5:\n    print(\"Excelente\")\nelse:\n    print(\"Reprobado\")\n";
+  const r: Retro = { ...retro("p"), correcto: false, aciertos: [
+    "Conviertes el texto a número con float().",
+    "Lees la nota con input() en la línea 1.",
+    "Comparas la nota con 4.5 para decidir si es Excelente.",
+    "Usas if y else para separar los casos.",
+    "Organizas bien el programa.",
+  ] };
+  const { retro: f, quitados } = quitarAciertosDePlantilla(r, plantilla, codigo);
+  assert.deepEqual(quitados, ["Conviertes el texto a número con float().", "Lees la nota con input() en la línea 1."]);
+  assert.equal(f.aciertos.length, 3);
+  // fun-01: el def venía en la plantilla
+  const g = quitarAciertosDePlantilla({ ...retro("p"), aciertos: ["Defines es_primo con su parámetro.", "es_primo devuelve False con 4."] },
+    "def es_primo(n):\n    pass\n", "def es_primo(n):\n    return False\n");
+  assert.deepEqual(g.retro.aciertos, ["es_primo devuelve False con 4."]);
+  // un código correcto nunca se queda sin aciertos
+  const h = quitarAciertosDePlantilla({ ...retro("p"), correcto: true, aciertos: ["Usas float() para la nota."] }, plantilla, codigo);
+  assert.deepEqual(h.retro.aciertos, [ACIERTO_RESPALDO]);
+  // plantilla sin llamadas (var-01: «base = »): no se quita nada
+  const k = quitarAciertosDePlantilla({ ...retro("p"), aciertos: ["Usas float()."] }, "base = \naltura = \n", "base = float(input())");
+  assert.deepEqual(k.quitados, []);
+});
+
+test("aplicarFiltro quita los aciertos de la plantilla también en un código correcto", async () => {
+  const r: Retro = { ...retro("Para practicar: ¿y con una nota de 5.1?"), correcto: true, puntaje: 100,
+    aciertos: ["Conviertes el texto a número con float().", "Validas que la nota esté entre 0 y 5."] };
+  const f = await aplicarFiltro(r, "cond-02", "nota = float(input())\nif nota < 0 or nota > 5:\n    print(1)\n", async () => null);
+  assert.deepEqual(f.retro.aciertos, ["Validas que la nota esté entre 0 y 5."]);
+  assert.equal(f.aciertosQuitados.length, 1);
+});
+
+test("el día del cupo empieza a las 00:00 de Colombia (05:00 UTC)", () => {
+  assert.equal(inicioDiaBogota(new Date("2026-12-16T23:30:00Z")).toISOString(), "2026-12-16T05:00:00.000Z");
+  // a las 19:30 de Colombia del 16 (00:30 UTC del 17) sigue siendo el 16
+  assert.equal(inicioDiaBogota(new Date("2026-12-17T00:30:00Z")).toISOString(), "2026-12-16T05:00:00.000Z");
+  assert.equal(inicioDiaBogota(new Date("2026-12-17T04:59:00Z")).toISOString(), "2026-12-16T05:00:00.000Z");
+  assert.equal(inicioDiaBogota(new Date("2026-12-17T05:00:00Z")).toISOString(), "2026-12-17T05:00:00.000Z");
 });
