@@ -122,6 +122,12 @@ test("resumen de respaldo: cuenta los problemas y sus líneas, sin texto nuevo",
   assert.equal(s.resumen, "Vas bien en lo básico; hay una cosa que revisar en la línea 3.");
 });
 
+test("sanear: lo que queda del resumen no empieza por un conector suelto", () => {
+  const v = terminosVetados("fun-01", "print(False)");
+  const s = sanear(retro("p", "x", "Usas print en lugar de devolver. Además, el bucle no termina cuando encuentra un divisor."), v);
+  assert.equal(s.resumen, "El bucle no termina cuando encuentra un divisor.");
+});
+
 test("aciertos que solo elogian la plantilla se quitan; los del estudiante se quedan", () => {
   const plantilla = "nota = float(input())\n";
   const codigo = "nota = float(input())\nif nota >= 4.5:\n    print(\"Excelente\")\nelse:\n    print(\"Reprobado\")\n";
@@ -131,9 +137,11 @@ test("aciertos que solo elogian la plantilla se quitan; los del estudiante se qu
     "Comparas la nota con 4.5 para decidir si es Excelente.",
     "Usas if y else para separar los casos.",
     "Organizas bien el programa.",
+    "Lees la entrada como número decimal.",
   ] };
   const { retro: f, quitados } = quitarAciertosDePlantilla(r, plantilla, codigo);
-  assert.deepEqual(quitados, ["Conviertes el texto a número con float().", "Lees la nota con input() en la línea 1."]);
+  assert.deepEqual(quitados, ["Conviertes el texto a número con float().", "Lees la nota con input() en la línea 1.",
+    "Lees la entrada como número decimal."]);
   assert.equal(f.aciertos.length, 3);
   // fun-01: el def venía en la plantilla
   const g = quitarAciertosDePlantilla({ ...retro("p"), aciertos: ["Defines es_primo con su parámetro.", "es_primo devuelve False con 4."] },

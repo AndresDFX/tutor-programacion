@@ -99,8 +99,17 @@ export function resumenRespaldo(r: Pick<Retro, "aciertos" | "problemas">): strin
 /** Quita las frases que contienen un término vetado. Si la pista queda vacía, pone una genérica que no da nada. */
 export function sanear(r: Retro, vetados: string[]): Retro {
   const malo = (s: string) => vetados.some((t) => patron(t).test(s.toLowerCase()));
-  const limpiar = (s: string) =>
-    s.split(/(?<=[.!?])\s+/u).map((f) => f.trim()).filter((f) => f && !malo(f)).join(" ").trim();
+  const limpiar = (s: string) => {
+    const frases = s.split(/(?<=[.!?])\s+/u).map((f) => f.trim()).filter(Boolean);
+    const quedan = frases.filter((f) => !malo(f));
+    let t = quedan.join(" ").trim();
+    // si se quitó la primera frase, la que queda no puede empezar por un conector («Además, el bucle…», 16-12 fun-01)
+    if (t && quedan[0] !== frases[0]) {
+      t = t.replace(/^(?:además|también|por otro lado|sin embargo|pero|y)\b,?\s*/iu, "");
+      t = t.charAt(0).toUpperCase() + t.slice(1);
+    }
+    return t;
+  };
   const problemas = r.problemas
     .map((p) => ({ ...p, explicacion: limpiar(p.explicacion) || "Revisa esta línea con un ejemplo a mano." }));
   const resumen = limpiar(r.resumen) || resumenRespaldo({ aciertos: r.aciertos, problemas });
@@ -109,6 +118,13 @@ export function sanear(r: Retro, vetados: string[]): Retro {
 
 export const ACIERTO_RESPALDO = "Tu programa cumple lo que pide el enunciado.";
 
+/** Cómo nombra el tutor, sin decir la llamada, lo que hace cada pieza típica de una plantilla. */
+const PARAFRASIS: Record<string, string[]> = {
+  input: ["lees", "leer", "lee", "entrada", "entradas"],
+  float: ["decimal", "decimales", "conviertes", "convierte", "conversión"],
+  int: ["entero", "enteros", "conviertes", "convierte", "conversión"],
+  def: ["defines", "definir", "define", "firma"],
+};
 const sinLineas = (t: string) => t.replace(/\b(?:l[ií]neas?)\s+\d+(?:\s*(?:,|y|-|a)\s*\d+)*/giu, " ");
 const menciona = (texto: string, t: string) =>
   new RegExp(`(?<![\\p{L}\\p{N}_.])${escapar(t)}(?![\\p{L}\\p{N}_])`, "iu").test(texto);
@@ -116,18 +132,22 @@ const menciona = (texto: string, t: string) =>
 /**
  * Aciertos que solo elogian la plantilla (16-12, cond-02: «Conviertes el texto a número con float()», y float(input())
  * venía dado). Heurística:
- *  - «de la plantilla» = las llamadas (float, input, int…) y los nombres definidos con def en la plantilla.
+ *  - «de la plantilla» = las llamadas (float, input, int…) y los nombres definidos con def en la plantilla, más sus
+ *    paráfrasis habituales (PARAFRASIS: «lees», «entrada», «decimal», «conviertes», «defines»…).
  *  - «del estudiante» = identificadores de 2+ letras (incluidas palabras de Python como if o for) y números que están en su código y NO en la
  *    plantilla (los números de línea del texto no cuentan).
- * Un acierto se quita si menciona algo de la plantilla y nada del estudiante. Límites: no ve paráfrasis sin el nombre
- * («conviertes la nota a número» pasa), y si el estudiante reusa una llamada de la plantilla en su parte (otro
+ * Un acierto se quita si menciona algo de la plantilla y nada del estudiante. Límites: solo ve las paráfrasis de PARAFRASIS
+ * («pasas la nota a número» se queda), y si el estudiante reusa una llamada de la plantilla en su parte (otro
  * float(input())), un acierto que solo diga «float()» se quita aunque hable de lo suyo. Si un código correcto se queda
  * sin aciertos, se pone uno genérico.
  */
 export function quitarAciertosDePlantilla(r: Retro, plantilla: string, codigo: string): { retro: Retro; quitados: string[] } {
   const ids = (t: string) => new Set(t.match(/[A-Za-z_][A-Za-z0-9_]*|\d+(?:\.\d+)?/g) ?? []);
-  const dePlantilla = new Set([...plantilla.matchAll(/([A-Za-z_]\w*)\s*\(/g), ...plantilla.matchAll(/def\s+(\w+)/g)].map((m) => m[1]));
-  dePlantilla.delete("def");
+  const llamadas = [...plantilla.matchAll(/([A-Za-z_]\w*)\s*\(/g)].map((m) => m[1]).filter((x) => x !== "def");
+  const definidas = [...plantilla.matchAll(/def\s+(\w+)/g)].map((m) => m[1]);
+  // los nombres, y cómo los dice el tutor sin nombrarlos («lees la entrada como número decimal», 16-12 cond-02)
+  const dePlantilla = new Set([...llamadas, ...definidas, ...llamadas.flatMap((x) => PARAFRASIS[x] ?? []),
+    ...(definidas.length ? PARAFRASIS.def : [])]);
   const enPlantilla = ids(plantilla);
   // una sola letra (i, x) casaría con palabras sueltas del español; los números sí cuentan
   const delEstudiante = [...ids(codigo)].filter((t) => !enPlantilla.has(t) && (t.length >= 2 || /\d/.test(t)));
