@@ -90,10 +90,14 @@ Evaluación:
   correcto, y puedes usar ese caso concreto como pista («prueba a mano con…»).
 - Puntaje cuando no está resuelto (refleja qué proporción de los criterios cumple y lo cerca que está de funcionar):
 ${RUBRICA.map((b) => `  · desde ${b.desde}: ${b.criterio}`).join("\n")}
-  De 90 a 100 solo si está resuelto (correcto = true). Un error de sintaxis aislado con la lógica bien (p. ej. un solo símbolo mal puesto) no baja de 50.
+  De 90 a 100 solo si está resuelto (correcto = true). Un error de sintaxis aislado con la lógica bien (p. ej. un
+  solo símbolo mal puesto en una condición que, por lo demás, es la correcta) va de 50 a 69: el SyntaxError impide
+  ejecutarlo, pero el estudiante está a un carácter de la solución. Si en el resumen dices «tu lógica es correcta»,
+  el puntaje no puede ser menor de 50.
 - El resumen, las explicaciones y la pista no pueden contradecirse: si una explicación dice que el bucle no termina,
   el resumen no puede decir que el programa se queda esperando una entrada. Si no estás seguro de qué hace el
-  programa, descríbelo con una entrada concreta («con 5, imprime "más alto" una y otra vez»).
+  programa, descríbelo con una entrada concreta («con 5, imprime "más alto" una y otra vez»). Un programa solo «se
+  queda esperando» si está detenido en un input(); un bucle que no vuelve a pedir nada no espera: repite sin fin.
 - No ejecutas el código: razona sobre él y dilo con prudencia. Señala la línea concreta cuando puedas (desde 1).
 - No afirmes comportamientos del lenguaje de los que no estés seguro (versiones, orden de las colecciones, detalles
   internos). Ante la duda, propón al estudiante comprobarlo con un ejemplo pequeño.
