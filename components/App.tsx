@@ -5,6 +5,7 @@ import { Portada } from "./Portada";
 import { Bienvenida } from "./Bienvenida";
 import { Estudiante } from "./Estudiante";
 import { PanelDocente } from "./PanelDocente";
+import { SelectorTema } from "./SelectorTema";
 
 export type Perfil = { id: string; nombre: string; rol: "estudiante" | "docente" };
 
@@ -39,27 +40,30 @@ export default function App() {
     <div className="app">
       <header>
         <h1>🐍 Tutor de Python</h1>
-        {estado === "dentro" && perfil && (
-          <nav className="usuario">
-            {perfil.rol === "docente" && (
-              <>
-                <button className={"pestana" + (vista === "panel" ? " activa" : "")} onClick={() => setVista("panel")}>
-                  Panel docente
-                </button>
-                <button
-                  className={"pestana" + (vista === "practicar" ? " activa" : "")}
-                  onClick={() => setVista("practicar")}
-                >
-                  Practicar
-                </button>
-              </>
-            )}
-            <span>{perfil.nombre}</span>
-            <button className="link" onClick={salir}>
-              Salir
-            </button>
-          </nav>
-        )}
+        <div className="cabecera-der">
+          {estado === "dentro" && perfil && (
+            <nav className="usuario">
+              {perfil.rol === "docente" && (
+                <>
+                  <button className={"pestana" + (vista === "panel" ? " activa" : "")} onClick={() => setVista("panel")}>
+                    Panel docente
+                  </button>
+                  <button
+                    className={"pestana" + (vista === "practicar" ? " activa" : "")}
+                    onClick={() => setVista("practicar")}
+                  >
+                    Practicar
+                  </button>
+                </>
+              )}
+              <span>{perfil.nombre}</span>
+              <button className="link" onClick={salir}>
+                Salir
+              </button>
+            </nav>
+          )}
+          <SelectorTema />
+        </div>
       </header>
       <main>
         {estado === "cargando" && <p className="suave">Comprobando la sesión…</p>}

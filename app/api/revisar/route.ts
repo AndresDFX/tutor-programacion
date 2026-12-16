@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { porId } from "@/lib/ejercicios";
-import { leerResultado } from "@/lib/retro";
+import { esPlantilla } from "@/lib/prompt";
+import { RETRO_SIN_CAMBIOS, leerResultado } from "@/lib/retro";
 import { adminDb, usuarioActual } from "@/lib/servidor";
 import { revisarConTutor } from "@/lib/tutor";
 
@@ -19,6 +20,9 @@ export async function POST(req: Request) {
   if (!ej) return error("Ese ejercicio no existe.", 400);
   if (!codigo.trim()) return error("Escribe algo de código antes de pedir revisión.", 400);
   if (codigo.length > MAX_CODIGO) return error(`El código supera ${MAX_CODIGO} caracteres.`, 400);
+
+  // La plantilla sin tocar no gasta Bedrock, ni el cupo, ni se guarda como intento.
+  if (esPlantilla(ej, codigo)) return NextResponse.json({ retro: RETRO_SIN_CAMBIOS, guardado: false });
 
   // Cupo diario por usuario: la URL es pública y Bedrock se paga por uso.
   const db = adminDb();

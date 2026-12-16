@@ -1,10 +1,10 @@
-import type { Retro } from "@/lib/retro";
+import { tituloRetro, type Retro } from "@/lib/retro";
 
 export function VistaRetro({ retro }: { retro: Retro }) {
   return (
     <section className={"retro " + (retro.correcto ? "bien" : "falta")}>
       <h3>
-        {retro.correcto ? "✅ ¡Resuelto!" : "🔧 Casi"} · {retro.puntaje}/100
+        {tituloRetro(retro)} · {retro.puntaje}/100
       </h3>
       <p>{retro.resumen}</p>
       {retro.aciertos.length > 0 && (
