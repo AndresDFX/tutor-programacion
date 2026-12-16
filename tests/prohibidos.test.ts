@@ -188,19 +188,23 @@ test("lis-02: si hay que sanear, la pista es la fija que apunta a observar el fa
   assert.equal(g.retro.pista, PISTA_RESPALDO);
 });
 
-test("cupo: tope global primero, 50 para las cuentas demo, 30 para el resto", async () => {
+test("cupo: tope global primero (10 por defecto), 50 para las cuentas demo, 30 para el resto", async () => {
   const { decidirCupo, esCuentaDemo, limitesDelEntorno } = await import("../lib/cupo");
   const limites = limitesDelEntorno({});
   assert.deepEqual(limites, { usuario: 30, demo: 50, global: 10 });
   assert.deepEqual(limitesDelEntorno({ LIMITE_DIARIO: "10", LIMITE_DIARIO_DEMO: "x", LIMITE_GLOBAL_DIARIO: "200" }),
     { usuario: 10, demo: 50, global: 200 });
-  const d = (email: string, usadosUsuario: number, usadosGlobal: number) => decidirCupo({ email, usadosUsuario, usadosGlobal, limites });
+  // Los topes por usuario se prueban con un global holgado; el global por defecto (10) se prueba aparte
+  const holgado = { ...limites, global: 1000 };
+  const d = (email: string, usadosUsuario: number, usadosGlobal: number) =>
+    decidirCupo({ email, usadosUsuario, usadosGlobal, limites: holgado });
   assert.ok(esCuentaDemo("Estudiante@Demo.Tutor-Programacion.Example"));
   assert.ok(!esCuentaDemo("x@demo.tutor-programacion.example.com"));
   assert.equal(d("a@b.co", 29, 10).permitido, true);
   assert.equal(d("a@b.co", 30, 10).permitido, false);
   assert.equal(d("estudiante@demo.tutor-programacion.example", 30, 10).permitido, true);
   assert.equal(d("estudiante@demo.tutor-programacion.example", 50, 10).permitido, false);
-  const g = d("a@b.co", 0, 50);
+  assert.equal(decidirCupo({ email: "a@b.co", usadosUsuario: 0, usadosGlobal: 9, limites }).permitido, true);
+  const g = decidirCupo({ email: "a@b.co", usadosUsuario: 0, usadosGlobal: 10, limites });
   assert.ok(!g.permitido && /toda la plataforma/.test(g.mensaje));
 });
