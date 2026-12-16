@@ -14,8 +14,8 @@ const bedrock = () =>
 // La integración de Amplify (connect bedrock --arn <perfil us.>) define BEDROCK_MODEL_ID.
 export const modelo = () => process.env.BEDROCK_MODEL_ID ?? process.env.AI_MODEL_ID ?? "us.anthropic.claude-haiku-4-5-20251001-v1:0";
 
-export async function revisarConTutor(ej: Ejercicio, codigo: string) {
-  const prompt = armarPrompt(ej, codigo);
+export async function revisarConTutor(ej: Ejercicio, codigo: string, evitar: string[] = []) {
+  const prompt = armarPrompt(ej, codigo, evitar);
   const t0 = Date.now();
   const r = await bedrock().send(
     new ConverseCommand({
@@ -47,6 +47,7 @@ export async function revisarConTutor(ej: Ejercicio, codigo: string) {
       tokensEntrada: r.usage?.inputTokens,
       tokensSalida: r.usage?.outputTokens,
       stopReason: r.stopReason,
+      reintento: evitar.length > 0,
       ok: Boolean(retro),
     }),
   );

@@ -3,6 +3,7 @@ import { porId } from "@/lib/ejercicios";
 import { esPlantilla } from "@/lib/prompt";
 import { RETRO_SIN_CAMBIOS, leerResultado } from "@/lib/retro";
 import { adminDb, usuarioActual } from "@/lib/servidor";
+import { aplicarFiltro } from "@/lib/prohibidos";
 import { revisarConTutor } from "@/lib/tutor";
 
 const MAX_CODIGO = 4000;
@@ -51,16 +52,28 @@ export async function POST(req: Request) {
   const r = leerResultado({ retro: crudo });
   if (!r.ok) return error("El tutor no devolvió una revisión válida. Intenta de nuevo.", 502);
 
+  // Filtro del servidor (lib/prohibidos.ts): si la retro nombra lo que falta, un reintento diciéndole qué evitar; si
+  // aún lo nombra, se quitan esas frases. Gasta como mucho una llamada más y el cupo cuenta un solo intento.
+  const f = await aplicarFiltro(r.retro, ej.id, codigo, async (evitar) => {
+    const otra = leerResultado({ retro: await revisarConTutor(ej, codigo, evitar) });
+    return otra.ok ? otra.retro : null;
+  });
+  if (f.accion !== "limpia") {
+    // Solo el ejercicio y los términos: nunca el código del estudiante
+    console.log(JSON.stringify({ evento: "filtro_pistas", ejercicioId: ej.id, terminos: f.terminos, accion: f.accion }));
+  }
+  const retro = f.retro;
+
   const { error: errIns } = await db.from("intentos").insert({
     owner_id: usuario.id,
     ejercicio_id: ej.id,
     tema: ej.tema,
     codigo,
-    correcto: r.retro.correcto,
-    puntaje: r.retro.puntaje,
-    retro: r.retro,
+    correcto: retro.correcto,
+    puntaje: retro.puntaje,
+    retro,
   });
   if (errIns) console.error(JSON.stringify({ evento: "error_guardar", codigo: errIns.code, msg: errIns.message }));
 
-  return NextResponse.json({ retro: r.retro, guardado: !errIns });
+  return NextResponse.json({ retro, guardado: !errIns });
 }
