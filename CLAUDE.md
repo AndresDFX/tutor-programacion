@@ -28,8 +28,8 @@ concurso exige construir con ella, y es un proyecto **Gen 3**: hay `amplify.json
 - La CLI v2 está en `%LOCALAPPDATA%\awscliv2\Amazon\AWSCLIV2\aws.exe`, extraída sin instalador porque el MSI pide
   administrador. La CLI del PATH es la v1 y no tiene `amplifygen3`.
 - Presupuesto `tutor-programacion-5usd`, de **toda la cuenta**.
-- La versión anterior en **Gen 2** (app `dwsrpa9d8wnse`, en la rama `main` del repo hasta fusionar `gen3`) sigue
-  desplegada. Borrarla requiere el OK de Julián.
+- La versión anterior en **Gen 2** (app `dwsrpa9d8wnse`) ya no existe: se borró el 30-12-2026 con el OK de Julián. Su código
+  sigue en el historial del repo.
 
 ## Reglas
 
